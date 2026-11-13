@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Menus\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
@@ -21,6 +22,16 @@ class MenuForm
                 Textarea::make('deskripsi')
                     ->label('Deskripsi')
                     ->default(null)
+                    ->columnSpanFull(),
+
+                FileUpload::make('gambar')
+                    ->label('Foto Menu')
+                    ->image()
+                    ->disk('public')
+                    ->directory('menu')
+                    ->visibility('public')
+                    ->imageEditor()
+                    ->maxSize(2048)
                     ->columnSpanFull(),
 
                 TextInput::make('harga_jual')

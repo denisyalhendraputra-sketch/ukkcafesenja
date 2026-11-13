@@ -6,6 +6,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Tables\Columns\ImageColumn;
 
 class MenusTable
 {
@@ -13,6 +14,12 @@ class MenusTable
     {
         return $table
             ->columns([
+                ImageColumn::make('gambar')
+                ->label('Foto')
+                ->disk('public')
+                ->square()
+                ->defaultImageUrl(url('/images/menu-placeholder.png')),
+
                 TextColumn::make('nama_menu')
                     ->label('Nama Menu')
                     ->searchable()
