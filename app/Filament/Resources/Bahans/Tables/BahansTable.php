@@ -2,8 +2,6 @@
 
 namespace App\Filament\Resources\Bahans\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -20,15 +18,25 @@ class BahansTable
                     ->sortable(),
 
                 TextColumn::make('satuan')
-                    ->label('Satuan'),
+                    ->label('Satuan')
+                    ->badge(),
 
                 TextColumn::make('stok')
                     ->label('Stok')
-                    ->numeric(decimalPlaces: 3),
+                    ->numeric(decimalPlaces: 3)
+                    ->suffix(fn ($record) => ' ' . $record->satuan)
+                    ->color(fn ($record) =>
+                        $record->stok <= $record->batas_minimum
+                            ? 'danger'
+                            : 'success'
+                    )
+                    ->sortable(),
 
                 TextColumn::make('batas_minimum')
                     ->label('Batas Minimum')
-                    ->numeric(decimalPlaces: 3),
+                    ->numeric(decimalPlaces: 3)
+                    ->suffix(fn ($record) => ' ' . $record->satuan)
+                    ->sortable(),
 
                 TextColumn::make('harga_per_satuan')
                     ->label('Harga per Satuan')
@@ -37,16 +45,14 @@ class BahansTable
                 TextColumn::make('tanggal_pembaruan_harga')
                     ->label('Terakhir Diperbarui')
                     ->dateTime('d/m/Y H:i')
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->sortable(),
             ])
             ->filters([])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->label('Edit'),
             ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ]);
+            ->toolbarActions([]);
     }
 }

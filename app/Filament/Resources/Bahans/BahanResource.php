@@ -14,13 +14,16 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
+
 class BahanResource extends Resource
 {
     protected static ?string $model = Bahan::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $recordTitleAttribute = 'Bahan';
+    protected static ?string $navigationLabel = 'Bahan';
+
+    protected static ?string $recordTitleAttribute = 'nama_bahan';
 
     public static function form(Schema $schema): Schema
     {

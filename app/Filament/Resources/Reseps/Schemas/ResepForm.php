@@ -65,6 +65,8 @@ class ResepForm
                             ->searchable()
                             ->preload()
                             ->live()
+                            ->distinct()
+                            ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                             ->required(),
 
                         TextInput::make('takaran')

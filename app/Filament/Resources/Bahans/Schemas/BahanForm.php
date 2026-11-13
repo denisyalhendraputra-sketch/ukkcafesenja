@@ -15,10 +15,11 @@ class BahanForm
                 TextInput::make('nama_bahan')
                     ->label('Nama Bahan')
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->dehydrateStateUsing(fn ($state) => trim($state)),
 
                 Select::make('satuan')
-                    ->label('Satuan')
+                    ->label('Satuan Dasar')
                     ->options([
                         'g' => 'Gram (g)',
                         'ml' => 'Mililiter (ml)',
@@ -29,6 +30,8 @@ class BahanForm
                 TextInput::make('batas_minimum')
                     ->label('Batas Minimum Stok')
                     ->numeric()
+                    ->minValue(0)
+                    ->step(0.001)
                     ->default(0)
                     ->required(),
             ]);
