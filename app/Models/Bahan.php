@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Bahan extends Model
 {
-    protected $table = 'ingredients';
+    protected $table = 'bahan';
 
     protected $guarded = ['id'];
 

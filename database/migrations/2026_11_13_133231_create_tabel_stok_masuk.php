@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('bahan_id')
-                ->constrained('ingredients')
+                ->constrained('bahan')
                 ->restrictOnDelete();
 
             $table->decimal('jumlah', 12, 3);

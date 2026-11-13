@@ -17,7 +17,7 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->foreignId('bahan_id')
-                ->constrained('ingredients')
+                ->constrained('bahan')
                 ->restrictOnDelete();
 
             $table->decimal('takaran', 12, 3);
