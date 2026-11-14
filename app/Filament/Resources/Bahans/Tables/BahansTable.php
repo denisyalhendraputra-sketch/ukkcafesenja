@@ -23,7 +23,9 @@ class BahansTable
 
                 TextColumn::make('stok')
                     ->label('Stok')
-                    ->numeric(decimalPlaces: 3)
+                    ->formatStateUsing(fn ($state) =>
+                        rtrim(rtrim(number_format((float) $state, 3, ',', '.'), '0'), ',')
+                    )
                     ->suffix(fn ($record) => ' ' . $record->satuan)
                     ->color(fn ($record) =>
                         $record->stok <= $record->batas_minimum
@@ -34,7 +36,9 @@ class BahansTable
 
                 TextColumn::make('batas_minimum')
                     ->label('Batas Minimum')
-                    ->numeric(decimalPlaces: 3)
+                    ->formatStateUsing(fn ($state) =>
+                        rtrim(rtrim(number_format((float) $state, 3, ',', '.'), '0'), ',')
+                    )
                     ->suffix(fn ($record) => ' ' . $record->satuan)
                     ->sortable(),
 
@@ -42,7 +46,7 @@ class BahansTable
                     ->label('Harga per Satuan')
                     ->money('IDR'),
 
-                TextColumn::make('tanggal_pembaruan_harga')
+                TextColumn::make('harga_diperbarui_pada')
                     ->label('Terakhir Diperbarui')
                     ->dateTime('d/m/Y H:i')
                     ->placeholder('-')
