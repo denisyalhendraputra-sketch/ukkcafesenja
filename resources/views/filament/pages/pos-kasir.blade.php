@@ -26,10 +26,15 @@
             width: 100%;
             padding: 13px;
             border-radius: 8px;
-            background: #52525b;
-            color: #d4d4d8;
+            background: #d4a574;
+            color: #18181b;
             margin-top: 20px;
-            font-weight: 600;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .pos-checkout:disabled {
+            opacity: .4;
             cursor: not-allowed;
         }
 
@@ -265,7 +270,170 @@
             font-size: 16px;
         }
 
+        /* ORDER LIST */
+        .pos-order-list {
+            margin-bottom: 28px;
+        }
+
+        .pos-order-list-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .pos-order-list-header h2 {
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .pos-order-list-count {
+            color: #a1a1aa;
+            font-size: 12px;
+        }
+
+        .pos-order-list-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .pos-order-card {
+            flex: 0 0 220px;
+            padding: 14px;
+            border: 1px solid #3f3f46;
+            border-radius: 12px;
+            background: #18181b;
+        }
+
+        .pos-order-card-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pos-order-card-code {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .pos-order-card-time {
+            font-size: 11px;
+            color: #a1a1aa;
+        }
+
+        .pos-order-card-info {
+            margin-top: 12px;
+            font-size: 12px;
+            color: #a1a1aa;
+        }
+
+        .pos-order-card-items {
+            margin-top: 7px;
+            font-size: 12px;
+            color: #d4d4d8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pos-order-status {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .pos-status-baru {
+            background: #431407;
+            color: #fdba74;
+        }
+
+        .pos-status-diproses {
+            background: #14532d;
+            color: #86efac;
+        }
+
+        .pos-order-list-empty {
+            padding: 20px;
+            border: 1px dashed #52525b;
+            border-radius: 10px;
+            color: #a1a1aa;
+            font-size: 13px;
+            text-align: center;
+        }
+
     </style>
+
+    {{-- ORDER LIST PESANAN AKTIF --}}
+    <div class="pos-order-list">
+
+        <div class="pos-order-list-header">
+            <h2>Order List</h2>
+            <span class="pos-order-list-count">
+                ({{ $totalOrderAktif }} Pesanan Aktif)
+            </span>
+        </div>
+
+        @if ($orderList->isEmpty())
+
+            <div class="pos-order-list-empty">
+                Belum ada pesanan yang perlu diproses.
+            </div>
+
+        @else
+
+            <div class="pos-order-list-scroll">
+
+                @foreach ($orderList as $pesanan)
+
+                    <div
+                        class="pos-order-card"
+                        wire:click="lihatStruk({{ $pesanan->id }})"
+                        style="cursor: pointer;"
+                    >
+
+                        <div class="pos-order-card-header">
+                            <span class="pos-order-card-code">
+                                {{ $pesanan->kode_antrean }}
+                            </span>
+
+                            <span class="pos-order-card-time">
+                                {{ $pesanan->created_at->format('H:i') }}
+                            </span>
+                        </div>
+
+                        <div class="pos-order-card-info">
+                            {{ $pesanan->detailPesanan->sum('jumlah') }} Item
+                            &nbsp;•&nbsp;
+                            {{ $pesanan->nomor_meja == 0
+                                ? 'Dibawa Pulang'
+                                : 'Meja ' . $pesanan->nomor_meja }}
+                        </div>
+
+                        <div class="pos-order-card-items">
+                            @foreach ($pesanan->detailPesanan as $detail)
+                                {{ $detail->jumlah }}x {{ $detail->nama_menu }}@if (!$loop->last), @endif
+                            @endforeach
+                        </div>
+
+                        <span class="pos-order-status {{ $pesanan->status === 'Baru' ? 'pos-status-baru' : 'pos-status-diproses' }}">
+                            {{ $pesanan->status }}
+                        </span>
+
+                    </div>
+
+                @endforeach
+
+            </div>
+
+        @endif
+
+    </div>
 
     <div class="pos-layout">
 
@@ -327,6 +495,105 @@
 
         {{-- PANEL PESANAN --}}
         <aside class="pos-order-panel">
+
+                @if ($selectedOrder)
+
+        {{-- PANEL STRUK --}}
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <h2 style="font-size:19px; font-weight:700;">Detail Pesanan</h2>
+
+                <button
+                    type="button"
+                    wire:click="tutupStruk"
+                    style="color:#d4a574; font-size:13px; font-weight:600;"
+                >
+                    Tutup
+                </button>
+            </div>
+
+            <div class="pos-receipt" style="margin-top:20px; padding:16px;">
+                <div class="pos-receipt-header">
+                    <h2>KEDAI KOPI SENJA</h2>
+                    <p style="font-size:12px; margin-top:5px;">Bukti Pesanan</p>
+                    <p style="font-size:12px; margin-top:5px;">
+                        {{ $selectedOrder->created_at->format('d/m/Y H:i') }}
+                    </p>
+                </div>
+
+                <div class="pos-receipt-info">
+                    <div class="pos-receipt-row">
+                        <span>Kode Antrean</span>
+                        <strong>{{ $selectedOrder->kode_antrean }}</strong>
+                    </div>
+
+                    <div class="pos-receipt-row">
+                        <span>Meja</span>
+                        <strong>
+                            {{ $selectedOrder->nomor_meja == 0
+                                ? 'Dibawa Pulang'
+                                : 'Meja ' . $selectedOrder->nomor_meja }}
+                        </strong>
+                    </div>
+
+                    <div class="pos-receipt-row">
+                        <span>Pembayaran</span>
+                        <strong>{{ $selectedOrder->metode_pembayaran }}</strong>
+                    </div>
+
+                    <div class="pos-receipt-row">
+                        <span>Status</span>
+                        <strong>{{ $selectedOrder->status }}</strong>
+                    </div>
+                </div>
+
+                <div class="pos-receipt-items">
+                    @foreach ($selectedOrder->detailPesanan as $detail)
+                        <div style="margin-bottom:14px;">
+                            <strong>{{ $detail->nama_menu }}</strong>
+
+                            <div class="pos-receipt-row" style="margin-top:5px;">
+                                <span>
+                                    {{ $detail->jumlah }} x
+                                    Rp {{ number_format($detail->harga_satuan, 0, ',', '.') }}
+                                </span>
+                                <span>
+                                    Rp {{ number_format($detail->subtotal, 0, ',', '.') }}
+                                </span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div style="padding-top:15px;">
+                    <div class="pos-receipt-row">
+                        <span>Subtotal</span>
+                        <span>Rp {{ number_format($selectedOrder->subtotal, 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="pos-receipt-row">
+                        <span>Service 5%</span>
+                        <span>Rp {{ number_format($selectedOrder->biaya_layanan, 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="pos-receipt-row">
+                        <span>Pajak 10%</span>
+                        <span>Rp {{ number_format($selectedOrder->pajak, 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="pos-receipt-row pos-receipt-total">
+                        <span>TOTAL</span>
+                        <span>Rp {{ number_format($selectedOrder->total, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                <div style="text-align:center; margin-top:20px; font-size:12px;">
+                    Terima kasih telah berkunjung!
+                </div>
+            </div>
+        </div>
+
+    @else
 
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                 <div>
@@ -469,95 +736,10 @@
                 </span>
             </button>
 
+            @endif
+
         </aside>
     </div>
 
-    {{-- STRUK PESANAN --}}
-    @if ($pesananTerakhir)
-        <div class="pos-receipt">
-
-            <div class="pos-receipt-header">
-                <h2>KEDAI KOPI SENJA</h2>
-                <p style="font-size: 12px; margin-top: 5px;">
-                    Bukti Pesanan
-                </p>
-                <p style="font-size: 12px; margin-top: 5px;">
-                    {{ $pesananTerakhir->created_at->format('d/m/Y H:i') }}
-                </p>
-            </div>
-
-            <div class="pos-receipt-info">
-                <div class="pos-receipt-row">
-                    <span>Kode Antrean</span>
-                    <strong>{{ $pesananTerakhir->kode_antrean }}</strong>
-                </div>
-
-                <div class="pos-receipt-row">
-                    <span>Nomor Meja</span>
-                    <strong>
-                        {{ $pesananTerakhir->nomor_meja == 0
-                            ? 'Dibawa Pulang'
-                            : 'Meja ' . $pesananTerakhir->nomor_meja }}
-                    </strong>
-                </div>
-
-                <div class="pos-receipt-row">
-                    <span>Metode Pembayaran</span>
-                    <strong>{{ $pesananTerakhir->metode_pembayaran }}</strong>
-                </div>
-
-                <div class="pos-receipt-row">
-                    <span>Status</span>
-                    <strong>{{ $pesananTerakhir->status }}</strong>
-                </div>
-            </div>
-
-            <div class="pos-receipt-items">
-                @foreach ($pesananTerakhir->detailPesanan as $detail)
-                    <div style="margin-bottom: 14px;">
-                        <strong>{{ $detail->nama_menu }}</strong>
-
-                        <div class="pos-receipt-row" style="margin-top: 5px;">
-                            <span>
-                                {{ $detail->jumlah }} x
-                                Rp {{ number_format($detail->harga_satuan, 0, ',', '.') }}
-                            </span>
-
-                            <span>
-                                Rp {{ number_format($detail->subtotal, 0, ',', '.') }}
-                            </span>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-
-            <div style="padding-top: 15px;">
-                <div class="pos-receipt-row">
-                    <span>Subtotal</span>
-                    <span>Rp {{ number_format($pesananTerakhir->subtotal, 0, ',', '.') }}</span>
-                </div>
-
-                <div class="pos-receipt-row">
-                    <span>Service 5%</span>
-                    <span>Rp {{ number_format($pesananTerakhir->biaya_layanan, 0, ',', '.') }}</span>
-                </div>
-
-                <div class="pos-receipt-row">
-                    <span>Pajak 10%</span>
-                    <span>Rp {{ number_format($pesananTerakhir->pajak, 0, ',', '.') }}</span>
-                </div>
-
-                <div class="pos-receipt-row pos-receipt-total">
-                    <span>TOTAL</span>
-                    <span>Rp {{ number_format($pesananTerakhir->total, 0, ',', '.') }}</span>
-                </div>
-            </div>
-
-            <div style="text-align: center; margin-top: 22px; font-size: 12px;">
-                Terima kasih telah berkunjung!
-            </div>
-
-        </div>
-    @endif
 
 </x-filament-panels::page>

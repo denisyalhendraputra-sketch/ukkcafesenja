@@ -26,7 +26,7 @@ class PosKasir extends Page
 
     public string $metodePembayaran = 'Tunai';
 
-    public ?int $pesananTerakhirId = null;
+    public ?int $selectedOrderId = null;
 
     public static function canAccess(): bool
     {
@@ -61,9 +61,9 @@ class PosKasir extends Page
                 ];
             });
 
-        $pesananTerakhir = $this->pesananTerakhirId
+        $selectedOrder = $this->selectedOrderId
             ? Pesanan::with('detailPesanan')
-                ->find($this->pesananTerakhirId)
+                ->find($this->selectedOrderId)
             : null;
 
         $subtotal = $orderItems->sum('subtotal');
@@ -77,7 +77,7 @@ class PosKasir extends Page
             'biayaLayanan' => $biayaLayanan,
             'pajak' => $pajak,
             'total' => round($subtotal + $biayaLayanan + $pajak, 2),
-            'pesananTerakhir' => $pesananTerakhir,
+            'selectedOrder' => $selectedOrder,
             'orderList' => $orderList,
             'totalOrderAktif' => $orderList->count(),
         ];
@@ -114,6 +114,22 @@ class PosKasir extends Page
     public function kosongkanPesanan(): void
     {
         $this->items = [];
+    }
+
+    public function lihatStruk(int $pesananId): void
+    {
+        abort_unless(auth()->user()?->role === 'cashier', 403);
+
+        $pesanan = Pesanan::query()
+            ->whereIn('status', ['Baru', 'Diproses'])
+            ->findOrFail($pesananId);
+
+        $this->selectedOrderId = $pesanan->id;
+    }
+
+    public function tutupStruk(): void
+    {
+        $this->selectedOrderId = null;
     }
 
     public function buatPesanan(): void
@@ -160,6 +176,7 @@ class PosKasir extends Page
             nomorMeja: $this->nomorMeja,
             metodePembayaran: $this->metodePembayaran,
         );
+        $this->selectedOrderId = $pesanan->id;
 
         // Simpan ID pesanan terakhir untuk ditampilkan sebagai struk.
         $this->pesananTerakhirId = $pesanan->id;
