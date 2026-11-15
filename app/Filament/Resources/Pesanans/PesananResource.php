@@ -2,9 +2,6 @@
 
 namespace App\Filament\Resources\Pesanans;
 
-
-use App\Filament\Resources\Pesanans\Pages\CreatePesanan;
-use App\Filament\Resources\Pesanans\Pages\EditPesanan;
 use App\Filament\Resources\Pesanans\Pages\ListPesanans;
 use App\Filament\Resources\Pesanans\Schemas\PesananForm;
 use App\Filament\Resources\Pesanans\Tables\PesanansTable;
@@ -44,7 +41,6 @@ class PesananResource extends Resource
     {
         return [
             'index' => ListPesanans::route('/'),
-            'create' => CreatePesanan::route('/create'),
         ];
     }
 
@@ -55,7 +51,7 @@ class PesananResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->role === 'cashier';
+        return false;
     }
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
@@ -72,4 +68,20 @@ class PesananResource extends Resource
     {
         return false;
     }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'History Pesanan';
+    }
+
+    public static function getModelLabel(): string
+    {
+        return 'Pesanan';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return 'History Pesanan';
+    }
+
 }

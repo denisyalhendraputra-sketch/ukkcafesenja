@@ -372,8 +372,9 @@
     {{-- ORDER LIST PESANAN AKTIF --}}
     <div class="pos-order-list">
 
-        <div class="pos-order-list-header">
+    <div class="pos-order-list-header">
             <h2>Order List</h2>
+
             <span class="pos-order-list-count">
                 ({{ $totalOrderAktif }} Pesanan Aktif)
             </span>
@@ -447,6 +448,12 @@
                 <p style="font-size: 13px; color: #a1a1aa; margin-top: 5px;">
                     Pilih menu untuk menambahkan ke pesanan.
                 </p>
+                <input
+                    type="text"
+                    wire:model.live.debounce.300ms="searchMenu"
+                    placeholder="Cari nama menu..."
+                    style="width:100%; max-width:350px; padding:11px 12px; margin-top:15px; border:1px solid #52525b; border-radius:8px; background:#27272a; color:white;"
+                >
             </div>
 
             @if ($menus->isEmpty())

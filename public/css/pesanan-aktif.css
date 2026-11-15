@@ -1,0 +1,316 @@
+.pesanan-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pesanan-tab {
+            padding: 10px 17px;
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            color: #a1a1aa;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            background: #18181b;
+        }
+
+        .pesanan-tab.active {
+            background: #d4a574;
+            color: #18181b;
+            border-color: #d4a574;
+        }
+
+        .pesanan-search {
+            width: 100%;
+            max-width: 380px;
+            padding: 11px 14px;
+            border: 1px solid #52525b;
+            border-radius: 8px;
+            background: #18181b;
+            color: white;
+            outline: none;
+            margin-bottom: 22px;
+        }
+
+        .pesanan-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .pesanan-card {
+            border: 1px solid #3f3f46;
+            border-radius: 12px;
+            background: #18181b;
+            padding: 18px;
+            cursor: pointer;
+            transition: border-color .2s, transform .2s;
+            min-width: 0;
+        }
+
+        .pesanan-card:hover {
+            border-color: #d4a574;
+            transform: translateY(-2px);
+        }
+
+        .pesanan-card.selected {
+            border: 2px solid #d4a574;
+        }
+
+        .pesanan-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .pesanan-code {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f4f4f5;
+        }
+
+        .pesanan-time {
+            font-size: 12px;
+            color: #a1a1aa;
+            margin-top: 5px;
+        }
+
+        .pesanan-status {
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pesanan-baru {
+            background: #431407;
+            color: #fdba74;
+        }
+
+        .pesanan-progress {
+            background: #172554;
+            color: #93c5fd;
+        }
+
+        .pesanan-selesai {
+            background: #14532d;
+            color: #86efac;
+        }
+
+        .pesanan-card-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            color: #a1a1aa;
+            font-size: 12px;
+            margin-top: 17px;
+        }
+
+        .pesanan-card-items {
+            border-top: 1px solid #3f3f46;
+            margin-top: 15px;
+            padding-top: 13px;
+            min-height: 65px;
+        }
+
+        .pesanan-menu-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .pesanan-menu-name {
+            color: #d4d4d8;
+        }
+
+        .pesanan-menu-qty {
+            color: #a1a1aa;
+            white-space: nowrap;
+        }
+
+        .pesanan-card-footer {
+            border-top: 1px solid #3f3f46;
+            padding-top: 13px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pesanan-total-label {
+            color: #a1a1aa;
+            font-size: 12px;
+        }
+
+        .pesanan-total-value {
+            font-size: 15px;
+            font-weight: 700;
+            color: #d4a574;
+        }
+
+        .pesanan-detail {
+            margin-top: 26px;
+            border: 1px solid #52525b;
+            border-radius: 12px;
+            background: #18181b;
+            padding: 22px;
+        }
+
+        .pesanan-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #3f3f46;
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+        }
+
+        .pesanan-detail-title {
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .pesanan-detail-info {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .pesanan-info-label {
+            font-size: 12px;
+            color: #a1a1aa;
+            margin-bottom: 5px;
+        }
+
+        .pesanan-info-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .pesanan-detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #3f3f46;
+            font-size: 13px;
+        }
+
+        .pesanan-detail-total {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 17px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .pesanan-detail-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .pesanan-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 55px 20px;
+            border: 1px dashed #52525b;
+            border-radius: 12px;
+            color: #a1a1aa;
+        }
+
+        @media (max-width: 1100px) {
+            .pesanan-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 650px) {
+            .pesanan-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .pesanan-detail-info {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+/* Layout dua kolom: daftar pesanan di kiri, detail di sidebar kanan */
+.pesanan-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 22px;
+    align-items: start;
+}
+
+.pesanan-main {
+    min-width: 0;
+}
+
+.pesanan-sidebar {
+    position: sticky;
+    top: 20px;
+    min-width: 0;
+}
+
+.pesanan-sidebar-empty {
+    border: 1px dashed #52525b;
+    border-radius: 12px;
+    padding: 45px 22px;
+    text-align: center;
+    color: #a1a1aa;
+    background: #18181b;
+}
+
+.pesanan-detail {
+    margin-top: 0;
+    padding: 20px;
+}
+
+.pesanan-detail-info {
+    grid-template-columns: 1fr 1fr;
+}
+
+.pesanan-detail-actions {
+    flex-direction: column;
+}
+
+.pesanan-detail-actions .fi-btn,
+.pesanan-detail-actions button {
+    width: 100%;
+    justify-content: center;
+}
+
+@media (max-width: 1100px) {
+    .pesanan-layout {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 16px;
+    }
+
+    .pesanan-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 850px) {
+    .pesanan-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .pesanan-sidebar {
+        position: static;
+    }
+}
+

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use Illuminate\Validation\ValidationException;
 use App\Models\Menu;
 use App\Models\Pesanan;
 use App\Services\PesananService;
@@ -10,6 +11,7 @@ use Filament\Pages\Page;
 
 class PosKasir extends Page
 {
+
     protected string $view = 'filament.pages.pos-kasir';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Kasir';
@@ -19,6 +21,8 @@ class PosKasir extends Page
     protected static ?string $title = 'Point of Sale';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-cart';
+
+    public string $searchMenu = '';
 
     public array $items = [];
 
@@ -36,18 +40,25 @@ class PosKasir extends Page
     protected function getViewData(): array
     {
         $orderList = Pesanan::query()
-            ->with('detailPesanan')
-            ->whereIn('status', ['Baru', 'Diproses'])
-            ->latest()
-            ->take(8)
-            ->get();
+        ->with('detailPesanan')
+        ->whereIn('status', ['Baru', 'Diproses'])
+        ->latest()
+        ->take(8)
+        ->get();
 
         $menus = Menu::query()
-            ->where('status_aktif', true)
-            ->whereHas('resep')
-            ->orderBy('nama_menu')
-            ->get();
-
+        ->where('status_aktif', true)
+        ->whereHas('resep')
+        ->when(
+            filled($this->searchMenu),
+            fn ($query) => $query->where(
+                'nama_menu',
+                'like',
+                '%' . $this->searchMenu . '%'
+            )
+        )
+    ->orderBy('nama_menu')
+    ->get();
         $orderItems = Menu::query()
             ->whereIn('id', array_keys($this->items))
             ->get()
@@ -132,6 +143,7 @@ class PosKasir extends Page
         $this->selectedOrderId = null;
     }
 
+    
     public function buatPesanan(): void
     {
         abort_unless(auth()->user()?->role === 'cashier', 403);
@@ -139,24 +151,6 @@ class PosKasir extends Page
         if (empty($this->items)) {
             Notification::make()
                 ->title('Pesanan masih kosong')
-                ->warning()
-                ->send();
-
-            return;
-        }
-
-        if ($this->nomorMeja < 0 || $this->nomorMeja > 10) {
-            Notification::make()
-                ->title('Nomor meja tidak valid')
-                ->warning()
-                ->send();
-
-            return;
-        }
-
-        if (! in_array($this->metodePembayaran, ['Tunai', 'QRIS'], true)) {
-            Notification::make()
-                ->title('Metode pembayaran tidak valid')
                 ->warning()
                 ->send();
 
@@ -171,17 +165,29 @@ class PosKasir extends Page
             ->values()
             ->all();
 
-        $pesanan = app(PesananService::class)->buatPesanan(
-            items: $items,
-            nomorMeja: $this->nomorMeja,
-            metodePembayaran: $this->metodePembayaran,
-        );
+        try {
+            $pesanan = app(PesananService::class)->buatPesanan(
+                items: $items,
+                nomorMeja: $this->nomorMeja,
+                metodePembayaran: $this->metodePembayaran,
+            );
+        } catch (ValidationException $exception) {
+            $pesanError = collect($exception->errors())
+                ->flatten()
+                ->implode("\n");
+
+            Notification::make()
+                ->title('Pesanan tidak dapat dibuat')
+                ->body($pesanError)
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
         $this->selectedOrderId = $pesanan->id;
 
-        // Simpan ID pesanan terakhir untuk ditampilkan sebagai struk.
-        $this->pesananTerakhirId = $pesanan->id;
-
-        // Kosongkan keranjang setelah transaksi berhasil.
         $this->items = [];
         $this->nomorMeja = 0;
         $this->metodePembayaran = 'Tunai';
@@ -193,4 +199,5 @@ class PosKasir extends Page
             ->persistent()
             ->send();
     }
+
 }
