@@ -2,34 +2,31 @@
 
 namespace App\Filament\Pages;
 
-use Illuminate\Validation\ValidationException;
+use App\Models\Bahan;
 use App\Models\Menu;
 use App\Models\Pesanan;
 use App\Services\PesananService;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\WithPagination;
 
 class PosKasir extends Page
 {
+    use WithPagination;
 
     protected string $view = 'filament.pages.pos-kasir';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Kasir';
-
     protected static ?string $navigationLabel = 'POS Kasir';
-
     protected static ?string $title = 'Point of Sale';
-
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-cart';
 
     public string $searchMenu = '';
-
     public array $items = [];
-
     public int $nomorMeja = 0;
-
     public string $metodePembayaran = 'Tunai';
-
     public ?int $selectedOrderId = null;
 
     public static function canAccess(): bool
@@ -37,44 +34,45 @@ class PosKasir extends Page
         return auth()->user()?->role === 'cashier';
     }
 
+    public function updatedSearchMenu(): void
+    {
+        $this->resetPage('menuPage');
+    }
+
     protected function getViewData(): array
     {
+        $totalOrderAktif = Pesanan::query()
+            ->whereIn('status', ['Baru', 'Diproses'])
+            ->count();
+
         $orderList = Pesanan::query()
-        ->with('detailPesanan')
-        ->whereIn('status', ['Baru', 'Diproses'])
-        ->latest()
-        ->take(8)
-        ->get();
+            ->with('detailPesanan')
+            ->whereIn('status', ['Baru', 'Diproses'])
+            ->latest()
+            ->get();
 
         $menus = Menu::query()
-        ->where('status_aktif', true)
-        ->whereHas('resep')
-        ->when(
-            filled($this->searchMenu),
-            fn ($query) => $query->where(
-                'nama_menu',
-                'like',
-                '%' . $this->searchMenu . '%'
-            )
-        )
-    ->orderBy('nama_menu')
-    ->get();
+            ->where('status_aktif', true)
+            ->whereHas('resep')
+            ->when(filled($this->searchMenu), fn ($query) => $query->where(
+                'nama_menu', 'like', '%' . trim($this->searchMenu) . '%'
+            ))
+            ->orderBy('nama_menu')
+            ->paginate(8, ['*'], 'menuPage');
+
         $orderItems = Menu::query()
             ->whereIn('id', array_keys($this->items))
             ->get()
-            ->map(function ($menu) {
-                return [
-                    'id' => $menu->id,
-                    'nama_menu' => $menu->nama_menu,
-                    'harga_jual' => (float) $menu->harga_jual,
-                    'jumlah' => $this->items[$menu->id],
-                    'subtotal' => (float) $menu->harga_jual * $this->items[$menu->id],
-                ];
-            });
+            ->map(fn ($menu) => [
+                'id' => $menu->id,
+                'nama_menu' => $menu->nama_menu,
+                'harga_jual' => (float) $menu->harga_jual,
+                'jumlah' => $this->items[$menu->id],
+                'subtotal' => (float) $menu->harga_jual * $this->items[$menu->id],
+            ]);
 
         $selectedOrder = $this->selectedOrderId
-            ? Pesanan::with('detailPesanan')
-                ->find($this->selectedOrderId)
+            ? Pesanan::with('detailPesanan')->find($this->selectedOrderId)
             : null;
 
         $subtotal = $orderItems->sum('subtotal');
@@ -90,80 +88,95 @@ class PosKasir extends Page
             'total' => round($subtotal + $biayaLayanan + $pajak, 2),
             'selectedOrder' => $selectedOrder,
             'orderList' => $orderList,
-            'totalOrderAktif' => $orderList->count(),
+            'totalOrderAktif' => $totalOrderAktif,
         ];
     }
 
     public function tambahMenu(int $menuId): void
     {
-        $menu = Menu::query()
-            ->where('status_aktif', true)
-            ->whereHas('resep')
-            ->findOrFail($menuId);
-
+        $menu = Menu::query()->where('status_aktif', true)->whereHas('resep')->findOrFail($menuId);
         $this->items[$menu->id] = ($this->items[$menu->id] ?? 0) + 1;
     }
 
     public function kurangiMenu(int $menuId): void
     {
-        if (! isset($this->items[$menuId])) {
-            return;
-        }
-
+        if (! isset($this->items[$menuId])) return;
         $this->items[$menuId]--;
-
-        if ($this->items[$menuId] <= 0) {
-            unset($this->items[$menuId]);
-        }
+        if ($this->items[$menuId] <= 0) unset($this->items[$menuId]);
     }
 
-    public function hapusMenu(int $menuId): void
-    {
-        unset($this->items[$menuId]);
-    }
-
-    public function kosongkanPesanan(): void
-    {
-        $this->items = [];
-    }
+    public function hapusMenu(int $menuId): void { unset($this->items[$menuId]); }
+    public function kosongkanPesanan(): void { $this->items = []; }
 
     public function lihatStruk(int $pesananId): void
     {
         abort_unless(auth()->user()?->role === 'cashier', 403);
-
-        $pesanan = Pesanan::query()
-            ->whereIn('status', ['Baru', 'Diproses'])
-            ->findOrFail($pesananId);
-
+        $pesanan = Pesanan::query()->whereIn('status', ['Baru', 'Diproses', 'Selesai'])->findOrFail($pesananId);
         $this->selectedOrderId = $pesanan->id;
     }
 
-    public function tutupStruk(): void
+    public function tutupStruk(): void { $this->selectedOrderId = null; }
+
+    public function prosesPesanan(int $pesananId): void
     {
-        $this->selectedOrderId = null;
+        abort_unless(auth()->user()?->role === 'cashier', 403);
+        DB::transaction(function () use ($pesananId) {
+            $pesanan = Pesanan::query()->lockForUpdate()->findOrFail($pesananId);
+            if ($pesanan->status !== 'Baru') {
+                throw ValidationException::withMessages(['status' => 'Pesanan tidak dapat diproses.']);
+            }
+            $pesanan->update(['status' => 'Diproses']);
+        });
+        Notification::make()->title('Pesanan berhasil diproses')->success()->send();
     }
 
-    
+    public function selesaikanPesanan(int $pesananId): void
+    {
+        abort_unless(auth()->user()?->role === 'cashier', 403);
+        DB::transaction(function () use ($pesananId) {
+            $pesanan = Pesanan::query()->lockForUpdate()->findOrFail($pesananId);
+            if ($pesanan->status !== 'Diproses') {
+                throw ValidationException::withMessages(['status' => 'Pesanan belum dalam proses.']);
+            }
+            $pesanan->update(['status' => 'Selesai']);
+        });
+        Notification::make()->title('Pesanan berhasil diselesaikan')->success()->send();
+    }
+
+    public function batalkanPesanan(int $pesananId): void
+    {
+        abort_unless(auth()->user()?->role === 'cashier', 403);
+        DB::transaction(function () use ($pesananId) {
+            $pesanan = Pesanan::query()->lockForUpdate()->findOrFail($pesananId);
+            if ($pesanan->status !== 'Baru') {
+                throw ValidationException::withMessages(['status' => 'Hanya pesanan Baru yang dapat dibatalkan.']);
+            }
+            $detailPesanan = $pesanan->detailPesanan()->with('pemakaianBahan')->get();
+            $pemakaian = $detailPesanan->flatMap(fn ($detail) => $detail->pemakaianBahan)
+                ->groupBy('bahan_id')->map(fn ($items) => $items->sum('jumlah_terpakai'));
+            $bahans = Bahan::query()->whereIn('id', $pemakaian->keys())->orderBy('id')
+                ->lockForUpdate()->get()->keyBy('id');
+            foreach ($pemakaian as $bahanId => $jumlah) {
+                $bahan = $bahans->get($bahanId);
+                if (! $bahan) throw ValidationException::withMessages(['status' => 'Data bahan tidak ditemukan.']);
+                $bahan->increment('stok', $jumlah);
+            }
+            $pesanan->update(['status' => 'Dibatalkan']);
+        });
+        $this->selectedOrderId = null;
+        Notification::make()->title('Pesanan berhasil dibatalkan')->success()->send();
+    }
+
     public function buatPesanan(): void
     {
         abort_unless(auth()->user()?->role === 'cashier', 403);
-
         if (empty($this->items)) {
-            Notification::make()
-                ->title('Pesanan masih kosong')
-                ->warning()
-                ->send();
-
+            Notification::make()->title('Pesanan masih kosong')->warning()->send();
             return;
         }
-
-        $items = collect($this->items)
-            ->map(fn ($jumlah, $menuId) => [
-                'menu_id' => (int) $menuId,
-                'jumlah' => (int) $jumlah,
-            ])
-            ->values()
-            ->all();
+        $items = collect($this->items)->map(fn ($jumlah, $menuId) => [
+            'menu_id' => (int) $menuId, 'jumlah' => (int) $jumlah,
+        ])->values()->all();
 
         try {
             $pesanan = app(PesananService::class)->buatPesanan(
@@ -172,32 +185,18 @@ class PosKasir extends Page
                 metodePembayaran: $this->metodePembayaran,
             );
         } catch (ValidationException $exception) {
-            $pesanError = collect($exception->errors())
-                ->flatten()
-                ->implode("\n");
-
-            Notification::make()
-                ->title('Pesanan tidak dapat dibuat')
-                ->body($pesanError)
-                ->danger()
-                ->persistent()
-                ->send();
-
+            Notification::make()->title('Pesanan tidak dapat dibuat')
+                ->body(collect($exception->errors())->flatten()->implode("\n"))
+                ->danger()->persistent()->send();
             return;
         }
 
         $this->selectedOrderId = $pesanan->id;
-
         $this->items = [];
         $this->nomorMeja = 0;
         $this->metodePembayaran = 'Tunai';
-
-        Notification::make()
-            ->title('Pesanan berhasil dibuat')
-            ->body('Kode antrean: ' . $pesanan->kode_antrean)
-            ->success()
-            ->persistent()
-            ->send();
+        $this->resetPage('orderPage');
+        Notification::make()->title('Pesanan berhasil dibuat')
+            ->body('Kode antrean: ' . $pesanan->kode_antrean)->success()->persistent()->send();
     }
-
 }

@@ -130,6 +130,8 @@
         @endforelse
     </div>
 
+    <div class="pesanan-pagination">{{ $pesanan->links() }}</div>
+
         </div>
 
         <aside class="pesanan-sidebar">

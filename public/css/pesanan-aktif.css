@@ -247,70 +247,107 @@
             }
         }
 
-/* Layout dua kolom: daftar pesanan di kiri, detail di sidebar kanan */
-.pesanan-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 390px;
-    gap: 22px;
-    align-items: start;
-}
+        /* Layout dua kolom: daftar pesanan di kiri, detail di sidebar kanan */
+        .pesanan-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 390px;
+            gap: 22px;
+            align-items: start;
+        }
 
-.pesanan-main {
-    min-width: 0;
-}
+        .pesanan-main {
+            min-width: 0;
+        }
 
-.pesanan-sidebar {
-    position: sticky;
-    top: 20px;
-    min-width: 0;
-}
+        .pesanan-sidebar {
+            position: sticky;
+            top: 20px;
+            min-width: 0;
+        }
 
-.pesanan-sidebar-empty {
-    border: 1px dashed #52525b;
-    border-radius: 12px;
-    padding: 45px 22px;
-    text-align: center;
-    color: #a1a1aa;
-    background: #18181b;
-}
+        .pesanan-sidebar-empty {
+            border: 1px dashed #52525b;
+            border-radius: 12px;
+            padding: 45px 22px;
+            text-align: center;
+            color: #a1a1aa;
+            background: #18181b;
+        }
 
-.pesanan-detail {
-    margin-top: 0;
-    padding: 20px;
-}
+        .pesanan-detail {
+            margin-top: 0;
+            padding: 20px;
+        }
 
-.pesanan-detail-info {
-    grid-template-columns: 1fr 1fr;
-}
+        .pesanan-detail-info {
+            grid-template-columns: 1fr 1fr;
+        }
 
-.pesanan-detail-actions {
-    flex-direction: column;
-}
+        .pesanan-detail-actions {
+            flex-direction: column;
+        }
 
-.pesanan-detail-actions .fi-btn,
-.pesanan-detail-actions button {
-    width: 100%;
-    justify-content: center;
-}
+        .pesanan-detail-actions .fi-btn,
+        .pesanan-detail-actions button {
+            width: 100%;
+            justify-content: center;
+        }
 
-@media (max-width: 1100px) {
-    .pesanan-layout {
-        grid-template-columns: minmax(0, 1fr) 340px;
-        gap: 16px;
-    }
+        @media (max-width: 1100px) {
+            .pesanan-layout {
+                grid-template-columns: minmax(0, 1fr) 340px;
+                gap: 16px;
+            }
 
-    .pesanan-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
+            .pesanan-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
 
-@media (max-width: 850px) {
-    .pesanan-layout {
-        grid-template-columns: 1fr;
-    }
+        @media (max-width: 850px) {
+            .pesanan-layout {
+                grid-template-columns: 1fr;
+            }
 
-    .pesanan-sidebar {
-        position: static;
-    }
-}
+            .pesanan-sidebar {
+                position: static;
+            }
+        }
 
+
+        .pesanan-pagination { margin-top: 18px; }
+
+        /* Pagination Pesanan Aktif */
+        .pesanan-pagination {
+            margin-top: 18px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .pesanan-pagination nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .pesanan-pagination svg {
+            display: inline-block !important;
+            width: 16px !important;
+            height: 16px !important;
+            min-width: 16px !important;
+            max-width: 16px !important;
+            min-height: 16px !important;
+            max-height: 16px !important;
+        }
+
+        .pesanan-pagination a,
+        .pesanan-pagination button {
+            font-size: 12px !important;
+            padding: 7px 11px !important;
+        }
+
+        .pesanan-pagination span {
+            font-size: 12px;
+        }
