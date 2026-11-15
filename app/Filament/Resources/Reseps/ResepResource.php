@@ -51,9 +51,22 @@ class ResepResource extends Resource
                     ->selectRaw('MIN(id)')
                     ->groupBy('menu_id')
             )
-            ->with('menu');([
-            'menu.resep.bahan',
-            ]);
+            ->with(['menu.resep.bahan']);
+    }
+    
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->role === 'manager';
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->role === 'manager';
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return auth()->user()?->role === 'manager';
     }
 
     public static function getPages(): array

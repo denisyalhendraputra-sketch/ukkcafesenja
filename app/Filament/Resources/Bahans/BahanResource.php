@@ -41,6 +41,20 @@ class BahanResource extends Resource
             //
         ];
     }
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->role === 'manager';
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->role === 'manager';
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return auth()->user()?->role === 'manager';
+    }
 
     public static function getPages(): array
     {
@@ -49,5 +63,15 @@ class BahanResource extends Resource
             'create' => CreateBahan::route('/create'),
             'edit' => EditBahan::route('/{record}/edit'),
         ];
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
     }
 }
