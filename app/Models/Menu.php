@@ -20,4 +20,25 @@ class Menu extends Model
     {
         return $this->hasMany(DetailPesanan::class, 'menu_id');
     }
+
+    public function getStokTersediaAttribute(): bool
+    {
+        $resep = $this->resep()->with('bahan')->get();
+
+        if ($resep->isEmpty()) {
+            return false;
+        }
+
+        foreach ($resep as $item) {
+            if (! $item->bahan) {
+                return false;
+            }
+
+            if ((float) $item->bahan->stok < (float) $item->takaran) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

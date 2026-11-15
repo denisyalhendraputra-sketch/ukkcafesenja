@@ -434,6 +434,41 @@
             border-radius: 10px;
         }
 
+        /* STATUS KETERSEDIAAN MENU */
+        .pos-menu-status {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pos-menu-status.tersedia {
+            background: #14532d;
+            color: #86efac;
+        }
+
+        .pos-menu-status.habis {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        /* MENU HABIS */
+        .pos-menu-card-habis {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .pos-menu-card-habis:hover {
+            border-color: #3f3f46;
+            transform: none;
+        }
+
+        .pos-menu-card:disabled {
+            cursor: not-allowed;
+        }
+
 
         .pos-pagination { margin-top: 18px; }
         .pos-search { width:100%; max-width:380px; margin-top:16px; padding:10px 12px; border:1px solid #52525b; border-radius:8px; background:#18181b; color:#f4f4f5; }

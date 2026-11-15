@@ -94,7 +94,21 @@ class PosKasir extends Page
 
     public function tambahMenu(int $menuId): void
     {
-        $menu = Menu::query()->where('status_aktif', true)->whereHas('resep')->findOrFail($menuId);
+        $menu = Menu::query()
+            ->where('status_aktif', true)
+            ->whereHas('resep')
+            ->findOrFail($menuId);
+
+        if (! $menu->stok_tersedia) {
+            Notification::make()
+                ->title('Menu sedang habis')
+                ->body('Stok bahan tidak mencukupi untuk membuat satu porsi menu ini.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->items[$menu->id] = ($this->items[$menu->id] ?? 0) + 1;
     }
 

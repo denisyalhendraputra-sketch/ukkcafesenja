@@ -92,39 +92,44 @@
                 </div>
             @else
                 <div class="pos-menu-grid">
-                    @foreach ($menus as $menu)
-                        <button
-                            type="button"
-                            wire:click="tambahMenu({{ $menu->id }})"
-                            class="pos-menu-card"
-                        >
-                            @if ($menu->gambar)
-                                <img
-                                    src="{{ \Illuminate\Support\Facades\Storage::url($menu->gambar) }}"
-                                    alt="{{ $menu->nama_menu }}"
-                                    class="pos-menu-image"
-                                >
-                            @else
-                                <div class="pos-menu-placeholder">
-                                    Tidak ada gambar
-                                </div>
-                            @endif
+                @foreach ($menus as $menu)
+                    @php
+                        $stokTersedia = $menu->stok_tersedia;
+                    @endphp
 
-                            <div class="pos-menu-info">
-                                <div class="pos-menu-name">
-                                    {{ $menu->nama_menu }}
-                                </div>
+                    <button
+                        type="button"
+                        wire:click="tambahMenu({{ $menu->id }})"
+                        @disabled(! $stokTersedia)
+                        class="pos-menu-card {{ ! $stokTersedia ? 'pos-menu-card-habis' : '' }}"
+                    >
+                        @if ($menu->gambar)
+                            <img
+                                src="{{ \Illuminate\Support\Facades\Storage::url($menu->gambar) }}"
+                                alt="{{ $menu->nama_menu }}"
+                                class="pos-menu-image"
+                            >
+                        @else
+                            <div class="pos-menu-placeholder">Tidak ada gambar</div>
+                        @endif
 
-                                <div class="pos-menu-price">
-                                    Rp {{ number_format($menu->harga_jual, 0, ',', '.') }}
-                                </div>
+                        <div class="pos-menu-info">
+                            <div class="pos-menu-name">{{ $menu->nama_menu }}</div>
 
-                                <div class="pos-menu-hint">
-                                    + Tambahkan ke pesanan
-                                </div>
+                            <div class="pos-menu-price">
+                                Rp {{ number_format($menu->harga_jual, 0, ',', '.') }}
                             </div>
-                        </button>
-                    @endforeach
+
+                            <div class="pos-menu-status {{ $stokTersedia ? 'tersedia' : 'habis' }}">
+                                {{ $stokTersedia ? 'Tersedia' : 'Habis' }}
+                            </div>
+
+                            <div class="pos-menu-hint">
+                                {{ $stokTersedia ? '+ Tambahkan ke pesanan' : 'Stok bahan tidak mencukupi' }}
+                            </div>
+                        </div>
+                    </button>
+                @endforeach
                 </div>
             @endif
             <div class="pos-pagination pos-menu-pagination">
