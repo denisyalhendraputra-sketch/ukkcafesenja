@@ -16,8 +16,9 @@ class PesanansTable
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('No. Pesanan')
+                TextColumn::make('kode_antrean')
+                    ->label('Kode Antrean')
+                    ->searchable()
                     ->sortable(),
 
                 TextColumn::make('pelanggan.name')
