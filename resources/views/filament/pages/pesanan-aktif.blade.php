@@ -117,7 +117,6 @@
             </div>
         @empty
             <div class="pesanan-empty">
-                <div style="font-size: 34px; margin-bottom: 12px;">☕</div>
 
                 <div style="font-weight: 700; color: #e4e4e7;">
                     Pesanan tidak ditemukan
@@ -276,7 +275,6 @@
     @endif
             @if (! $pesananDipilih)
                 <div class="pesanan-sidebar-empty">
-                    <div style="font-size: 34px; margin-bottom: 12px;">☕</div>
                     <div style="font-weight: 700; color: #e4e4e7;">Pilih Pesanan</div>
                     <div style="font-size: 13px; margin-top: 6px;">Klik salah satu kartu pesanan untuk melihat rincian di sini.</div>
                 </div>
