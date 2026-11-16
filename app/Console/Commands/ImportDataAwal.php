@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Bahan;
+use App\Models\KategoriMenu;
 use App\Models\Menu;
 use App\Models\Resep;
 use Illuminate\Console\Command;
@@ -10,12 +11,14 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 #[\Illuminate\Console\Attributes\Signature('app:import-data-awal')]
-#[\Illuminate\Console\Attributes\Description('Import data awal bahan, menu, dan resep dari CSV')]
+#[\Illuminate\Console\Attributes\Description('Import data resmi UKK bahan, menu, dan resep dari CSV')]
 class ImportDataAwal extends Command
 {
+    private int $barisTidakValid = 0;
+
     public function handle(): int
     {
-        $folder = database_path('data-awal');
+        $folder = database_path('data-ukk/Data_Awal');
 
         $fileBahan = $folder . '/bahan.csv';
         $fileMenu = $folder . '/menu.csv';
@@ -40,7 +43,9 @@ class ImportDataAwal extends Command
                 $this->importResep($fileResep);
             });
 
-            $this->info('Import data awal selesai.');
+            $this->newLine();
+            $this->info('Import data resmi UKK selesai.');
+            $this->info("Total baris tidak valid: {$this->barisTidakValid}");
 
             return self::SUCCESS;
         } catch (\Throwable $e) {
@@ -50,7 +55,7 @@ class ImportDataAwal extends Command
         }
     }
 
-    private function bacaCsv(string $file): array
+    private function bacaCsv(string $file, array $kolomWajib): array
     {
         $handle = fopen($file, 'r');
 
@@ -58,29 +63,49 @@ class ImportDataAwal extends Command
             throw new RuntimeException("Tidak dapat membaca {$file}");
         }
 
-        $header = fgetcsv($handle);
+        try {
+            $header = fgetcsv($handle);
 
-        if (! $header) {
-            fclose($handle);
-
-            throw new RuntimeException("CSV kosong: {$file}");
-        }
-
-        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
-
-        $hasil = [];
-
-        while (($baris = fgetcsv($handle)) !== false) {
-            if (count($baris) !== count($header)) {
-                continue;
+            if (! $header) {
+                throw new RuntimeException("CSV kosong: {$file}");
             }
 
-            $hasil[] = array_combine($header, $baris);
+            $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
+            $header = array_map('trim', $header);
+
+            foreach ($kolomWajib as $kolom) {
+                if (! in_array($kolom, $header, true)) {
+                    throw new RuntimeException(
+                        "Kolom '{$kolom}' tidak ditemukan pada {$file}"
+                    );
+                }
+            }
+
+            $hasil = [];
+            $nomorBaris = 1;
+
+            while (($baris = fgetcsv($handle)) !== false) {
+                $nomorBaris++;
+
+                if (
+                    count($baris) !== count($header) ||
+                    count(array_filter($baris, fn ($v) => $v !== null)) === 0
+                ) {
+                    $this->warn("Baris CSV tidak valid: {$file}, baris {$nomorBaris}");
+                    $this->barisTidakValid++;
+                    continue;
+                }
+
+                $data = array_combine($header, $baris);
+                $data['_nomor_baris'] = $nomorBaris;
+
+                $hasil[] = $data;
+            }
+
+            return $hasil;
+        } finally {
+            fclose($handle);
         }
-
-        fclose($handle);
-
-        return $hasil;
     }
 
     private function normalisasiNama(string $nama): string
@@ -93,12 +118,35 @@ class ImportDataAwal extends Command
     private function importBahan(string $file): void
     {
         $jumlah = 0;
+        $dilewati = 0;
 
-        foreach ($this->bacaCsv($file) as $baris) {
-            $nama = trim($baris['nama_bahan'] ?? '');
-            $satuan = mb_strtolower(trim($baris['satuan'] ?? ''));
+        $barisCsv = $this->bacaCsv($file, [
+            'kode',
+            'nama_bahan',
+            'stok_awal',
+            'satuan',
+            'harga_per_satuan',
+        ]);
 
-            if ($nama === '') {
+        foreach ($barisCsv as $baris) {
+            $kode = trim($baris['kode']);
+            $nama = trim($baris['nama_bahan']);
+            $satuan = mb_strtolower(trim($baris['satuan']));
+            $stok = trim($baris['stok_awal']);
+            $harga = trim($baris['harga_per_satuan']);
+            $nomor = $baris['_nomor_baris'];
+
+            if (
+                $kode === '' ||
+                $nama === '' ||
+                ! is_numeric($stok) ||
+                ! is_numeric($harga) ||
+                (float) $stok < 0 ||
+                (float) $harga < 0
+            ) {
+                $this->warn("Data bahan tidak valid pada baris {$nomor}");
+                $dilewati++;
+                $this->barisTidakValid++;
                 continue;
             }
 
@@ -109,73 +157,119 @@ class ImportDataAwal extends Command
             };
 
             if ($pengali === null) {
-                $this->warn("Satuan tidak dikenal: {$nama} ({$satuan})");
+                $this->warn("Satuan bahan tidak dikenal: {$nama} ({$satuan})");
+                $dilewati++;
+                $this->barisTidakValid++;
                 continue;
             }
 
-            $namaNormal = $this->normalisasiNama($nama);
-
-            $sudahAda = Bahan::all()->contains(
-                fn ($bahan) =>
-                    $this->normalisasiNama($bahan->nama_bahan) === $namaNormal
-            );
+            $sudahAda = Bahan::where('kode_supplier', $kode)->exists()
+                || Bahan::whereRaw(
+                    'LOWER(TRIM(nama_bahan)) = ?',
+                    [$this->normalisasiNama($nama)]
+                )->exists();
 
             if ($sudahAda) {
-                $this->warn("Bahan sudah ada, dilewati: {$nama}");
+                $this->warn("Bahan duplikat dilewati: {$nama}");
+                $dilewati++;
                 continue;
             }
 
             Bahan::create([
+                'kode_supplier' => $kode,
                 'nama_bahan' => $nama,
                 'satuan' => match ($satuan) {
                     'kg' => 'g',
                     'liter' => 'ml',
                     default => $satuan,
                 },
-                'stok' => (float) $baris['stok'] * $pengali,
+                'stok' => (float) $stok * $pengali,
                 'batas_minimum' => 0,
-                'harga_per_satuan' =>
-                    (float) $baris['harga_per_satuan'] / $pengali,
+                'harga_per_satuan' => round(
+                    (float) $harga / $pengali,
+                    2
+                ),
             ]);
 
             $jumlah++;
         }
 
         $this->info("Bahan berhasil diimpor: {$jumlah}");
+        $this->warn("Bahan dilewati: {$dilewati}");
     }
 
     private function importMenu(string $file): void
     {
         $jumlah = 0;
+        $dilewati = 0;
 
-        foreach ($this->bacaCsv($file) as $baris) {
-            $nama = trim($baris['nama_menu'] ?? '');
+        $kategori = KategoriMenu::all()->keyBy(
+            fn ($item) => $this->normalisasiNama($item->nama_kategori)
+        );
 
-            if ($nama === '') {
+        $barisCsv = $this->bacaCsv($file, [
+            'kode',
+            'nama_menu',
+            'kategori',
+            'harga_jual',
+        ]);
+
+        foreach ($barisCsv as $baris) {
+            $kode = trim($baris['kode']);
+            $nama = trim($baris['nama_menu']);
+            $namaKategori = trim($baris['kategori']);
+            $harga = trim($baris['harga_jual']);
+            $nomor = $baris['_nomor_baris'];
+
+            if (
+                $kode === '' ||
+                $nama === '' ||
+                ! is_numeric($harga) ||
+                (float) $harga <= 0
+            ) {
+                $this->warn("Data menu tidak valid pada baris {$nomor}");
+                $dilewati++;
+                $this->barisTidakValid++;
                 continue;
             }
 
-            $sudahAda = Menu::whereRaw(
-                'LOWER(TRIM(nama_menu)) = ?',
-                [mb_strtolower($nama)]
-            )->exists();
+            $kategoriMenu = $kategori->get(
+                $this->normalisasiNama($namaKategori)
+            );
+
+            if (! $kategoriMenu) {
+                $this->warn("Kategori menu tidak ditemukan: {$namaKategori}");
+                $dilewati++;
+                $this->barisTidakValid++;
+                continue;
+            }
+
+            $sudahAda = Menu::where('kode_menu', $kode)->exists()
+                || Menu::whereRaw(
+                    'LOWER(TRIM(nama_menu)) = ?',
+                    [$this->normalisasiNama($nama)]
+                )->exists();
 
             if ($sudahAda) {
-                $this->warn("Menu sudah ada, dilewati: {$nama}");
+                $this->warn("Menu duplikat dilewati: {$nama}");
+                $dilewati++;
                 continue;
             }
 
             Menu::create([
+                'kode_menu' => $kode,
                 'nama_menu' => $nama,
-                'deskripsi' => trim($baris['deskripsi'] ?? ''),
-                'harga_jual' => (float) $baris['harga_jual'],
-                'status_aktif' => (bool) ($baris['status_aktif'] ?? 1),
+                'kategori_menu_id' => $kategoriMenu->id,
+                'deskripsi' => null,
+                'harga_jual' => (float) $harga,
+                'status_aktif' => true,
             ]);
 
             $jumlah++;
         }
 
         $this->info("Menu berhasil diimpor: {$jumlah}");
+        $this->warn("Menu dilewati: {$dilewati}");
     }
 
     private function importResep(string $file): void
@@ -183,22 +277,42 @@ class ImportDataAwal extends Command
         $jumlah = 0;
         $dilewati = 0;
 
+        $menus = Menu::all()->keyBy('kode_menu');
         $bahans = Bahan::all();
-        $menus = Menu::all();
 
-        foreach ($this->bacaCsv($file) as $baris) {
-            $namaMenu = trim($baris['nama_menu'] ?? '');
-            $namaBahan = trim($baris['nama_bahan'] ?? '');
-            $takaran = (float) ($baris['takaran'] ?? 0);
+        $barisCsv = $this->bacaCsv($file, [
+            'kode_menu',
+            'nama_bahan',
+            'takaran',
+            'satuan',
+        ]);
 
-            $menu = $menus->first(
-                fn ($item) =>
-                    $this->normalisasiNama($item->nama_menu) ===
-                    $this->normalisasiNama($namaMenu)
-            );
+        foreach ($barisCsv as $baris) {
+            $kodeMenu = trim($baris['kode_menu']);
+            $namaBahan = trim($baris['nama_bahan']);
+            $takaran = trim($baris['takaran']);
+            $satuan = mb_strtolower(trim($baris['satuan']));
+            $nomor = $baris['_nomor_baris'];
 
-            if (! $menu || $namaBahan === '' || $takaran <= 0) {
+            if (
+                $kodeMenu === '' ||
+                $namaBahan === '' ||
+                ! is_numeric($takaran) ||
+                (float) $takaran <= 0 ||
+                ! in_array($satuan, ['g', 'ml', 'pcs'], true)
+            ) {
+                $this->warn("Data resep tidak valid pada baris {$nomor}");
                 $dilewati++;
+                $this->barisTidakValid++;
+                continue;
+            }
+
+            $menu = $menus->get($kodeMenu);
+
+            if (! $menu) {
+                $this->warn("Kode menu tidak ditemukan: {$kodeMenu}");
+                $dilewati++;
+                $this->barisTidakValid++;
                 continue;
             }
 
@@ -209,12 +323,28 @@ class ImportDataAwal extends Command
             );
 
             if (! $bahan) {
-                $bahan = $this->cocokkanTypo($namaBahan, $bahans);
+                $bahan = $this->cocokkanTypo(
+                    $namaBahan,
+                    $satuan,
+                    $bahans
+                );
             }
 
             if (! $bahan) {
-                $this->warn("Bahan tidak dikenal atau ambigu: {$namaBahan}");
+                $this->warn(
+                    "Bahan tidak dikenal atau ambigu pada resep: {$namaBahan}"
+                );
                 $dilewati++;
+                continue;
+            }
+
+            if ($bahan->satuan !== $satuan) {
+                $this->warn(
+                    "Satuan resep tidak cocok: {$namaBahan}. " .
+                    "CSV: {$satuan}, database: {$bahan->satuan}"
+                );
+                $dilewati++;
+                $this->barisTidakValid++;
                 continue;
             }
 
@@ -223,6 +353,9 @@ class ImportDataAwal extends Command
                 ->exists();
 
             if ($sudahAda) {
+                $this->warn(
+                    "Resep duplikat dilewati: {$menu->nama_menu} - {$bahan->nama_bahan}"
+                );
                 $dilewati++;
                 continue;
             }
@@ -230,28 +363,35 @@ class ImportDataAwal extends Command
             Resep::create([
                 'menu_id' => $menu->id,
                 'bahan_id' => $bahan->id,
-                'takaran' => $takaran,
+                'takaran' => (float) $takaran,
             ]);
 
             $jumlah++;
         }
 
         $this->info("Resep berhasil diimpor: {$jumlah}");
-        $this->warn("Baris resep dilewati: {$dilewati}");
+        $this->warn("Resep dilewati: {$dilewati}");
     }
 
-    private function cocokkanTypo(string $nama, $bahans): ?Bahan
-    {
+    private function cocokkanTypo(
+        string $nama,
+        string $satuan,
+        $bahans
+    ): ?Bahan {
         $target = $this->normalisasiNama($nama);
-
         $kandidat = [];
 
         foreach ($bahans as $bahan) {
-            $namaBahan = $this->normalisasiNama($bahan->nama_bahan);
+            if ($bahan->satuan !== $satuan) {
+                continue;
+            }
 
+            $namaBahan = $this->normalisasiNama($bahan->nama_bahan);
             $jarak = levenshtein($target, $namaBahan);
 
-            if ($jarak <= 2) {
+            $batasJarak = mb_strlen($target) >= 12 ? 1 : 0;
+
+            if ($jarak <= $batasJarak) {
                 $kandidat[] = [
                     'bahan' => $bahan,
                     'jarak' => $jarak,
@@ -275,11 +415,12 @@ class ImportDataAwal extends Command
             return null;
         }
 
+        $hasil = $kandidat[0]['bahan'];
+
         $this->line(
-            "Nama '{$nama}' dicocokkan dengan '" .
-            $kandidat[0]['bahan']->nama_bahan . "'"
+            "Nama '{$nama}' dicocokkan dengan '{$hasil->nama_bahan}'"
         );
 
-        return $kandidat[0]['bahan'];
+        return $hasil;
     }
 }

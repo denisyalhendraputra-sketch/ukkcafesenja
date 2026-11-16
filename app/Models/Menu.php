@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Menu extends Model
 {
@@ -19,6 +20,11 @@ class Menu extends Model
     public function detailPesanan(): HasMany
     {
         return $this->hasMany(DetailPesanan::class, 'menu_id');
+    }
+
+    public function kategori(): BelongsTo
+    {
+        return $this->belongsTo(KategoriMenu::class, 'kategori_menu_id');
     }
 
     public function getStokTersediaAttribute(): bool
