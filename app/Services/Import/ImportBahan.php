@@ -4,13 +4,16 @@ namespace App\Services\Import;
 
 use App\Models\Bahan;
 use RuntimeException;
+use Throwable;
 
 class ImportBahan
 {
-    public function import(string $file): void
+    public function import(string $file): array
     {
-        $jumlah = 0;
+        $berhasil = 0;
         $dilewati = 0;
+        $gagal = 0;
+        $detail = [];
 
         $barisCsv = $this->bacaCsv($file, [
             'kode',
@@ -21,71 +24,91 @@ class ImportBahan
         ]);
 
         foreach ($barisCsv as $baris) {
-            $kode = trim($baris['kode']);
-            $nama = trim($baris['nama_bahan']);
-            $satuan = mb_strtolower(trim($baris['satuan']));
-            $stok = trim($baris['stok_awal']);
-            $harga = trim($baris['harga_per_satuan']);
             $nomor = $baris['_nomor_baris'];
 
-            if (
-                $kode === '' ||
-                $nama === '' ||
-                ! is_numeric($stok) ||
-                ! is_numeric($harga) ||
-                (float) $stok < 0 ||
-                (float) $harga < 0
-            ) {
-                $this->warn("Data bahan tidak valid pada baris {$nomor}");
-                $dilewati++;
+            if ($baris['_baris_tidak_valid'] ?? false) {
+                $gagal++;
+                $detail[] = "Baris {$nomor}: format baris CSV tidak valid.";
                 continue;
             }
 
-            $pengali = match ($satuan) {
-                'kg', 'liter' => 1000,
-                'g', 'ml', 'pcs' => 1,
-                default => null,
-            };
+            try {
+                $kode = trim($baris['kode']);
+                $nama = trim($baris['nama_bahan']);
+                $satuan = mb_strtolower(trim($baris['satuan']));
+                $stok = trim($baris['stok_awal']);
+                $harga = trim($baris['harga_per_satuan']);
 
-            if ($pengali === null) {
-                $this->warn("Satuan bahan tidak dikenal: {$nama} ({$satuan})");
-                $dilewati++;
-                continue;
+                if (
+                    $kode === '' ||
+                    $nama === '' ||
+                    ! is_numeric($stok) ||
+                    ! is_numeric($harga) ||
+                    (float) $stok < 0 ||
+                    (float) $harga < 0
+                ) {
+                    $gagal++;
+                    $detail[] = "Baris {$nomor}: data bahan tidak valid.";
+                    continue;
+                }
+
+                $pengali = match ($satuan) {
+                    'kg', 'liter' => 1000,
+                    'g', 'ml', 'pcs' => 1,
+                    default => null,
+                };
+
+                if ($pengali === null) {
+                    $gagal++;
+                    $detail[] = "Baris {$nomor}: satuan '{$satuan}' tidak dikenal.";
+                    continue;
+                }
+
+                $namaNormal = mb_strtolower(
+                    preg_replace('/\s+/', ' ', trim($nama))
+                );
+
+                $sudahAda = Bahan::where('kode_supplier', $kode)->exists()
+                    || Bahan::whereRaw(
+                        'LOWER(TRIM(nama_bahan)) = ?',
+                        [$namaNormal]
+                    )->exists();
+
+                if ($sudahAda) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: bahan duplikat ({$nama}) dilewati.";
+                    continue;
+                }
+
+                Bahan::create([
+                    'kode_supplier' => $kode,
+                    'nama_bahan' => $nama,
+                    'satuan' => match ($satuan) {
+                        'kg' => 'g',
+                        'liter' => 'ml',
+                        default => $satuan,
+                    },
+                    'stok' => (float) $stok * $pengali,
+                    'batas_minimum' => 0,
+                    'harga_per_satuan' => round(
+                        (float) $harga / $pengali,
+                        2
+                    ),
+                ]);
+
+                $berhasil++;
+            } catch (Throwable $e) {
+                $gagal++;
+                $detail[] = "Baris {$nomor}: {$e->getMessage()}";
             }
-
-            $sudahAda = Bahan::where('kode_supplier', $kode)->exists()
-                || Bahan::whereRaw(
-                    'LOWER(TRIM(nama_bahan)) = ?',
-                    [$this->normalisasiNama($nama)]
-                )->exists();
-
-            if ($sudahAda) {
-                $this->warn("Bahan duplikat dilewati: {$nama}");
-                $dilewati++;
-                continue;
-            }
-
-            Bahan::create([
-                'kode_supplier' => $kode,
-                'nama_bahan' => $nama,
-                'satuan' => match ($satuan) {
-                    'kg' => 'g',
-                    'liter' => 'ml',
-                    default => $satuan,
-                },
-                'stok' => (float) $stok * $pengali,
-                'batas_minimum' => 0,
-                'harga_per_satuan' => round(
-                    (float) $harga / $pengali,
-                    2
-                ),
-            ]);
-
-            $jumlah++;
         }
 
-        $this->info("Bahan berhasil diimpor: {$jumlah}");
-        $this->warn("Bahan dilewati: {$dilewati}");
+        return [
+            'berhasil' => $berhasil,
+            'dilewati' => $dilewati,
+            'gagal' => $gagal,
+            'detail' => $detail,
+        ];
     }
 
     private function bacaCsv(string $file, array $kolomWajib): array
@@ -93,14 +116,14 @@ class ImportBahan
         $handle = fopen($file, 'r');
 
         if (! $handle) {
-            throw new RuntimeException("Tidak dapat membaca {$file}");
+            throw new RuntimeException("Tidak dapat membaca file CSV.");
         }
 
         try {
             $header = fgetcsv($handle);
 
             if (! $header) {
-                throw new RuntimeException("CSV kosong: {$file}");
+                throw new RuntimeException("File CSV kosong.");
             }
 
             $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
@@ -109,7 +132,7 @@ class ImportBahan
             foreach ($kolomWajib as $kolom) {
                 if (! in_array($kolom, $header, true)) {
                     throw new RuntimeException(
-                        "Kolom '{$kolom}' tidak ditemukan pada {$file}"
+                        "Kolom '{$kolom}' tidak ditemukan pada file CSV."
                     );
                 }
             }
@@ -124,7 +147,10 @@ class ImportBahan
                     count($baris) !== count($header) ||
                     count(array_filter($baris, fn ($v) => $v !== null)) === 0
                 ) {
-                    $this->warn("Baris CSV tidak valid: {$file}, baris {$nomorBaris}");
+                    $hasil[] = [
+                        '_nomor_baris' => $nomorBaris,
+                        '_baris_tidak_valid' => true,
+                    ];
                     continue;
                 }
 
@@ -138,22 +164,5 @@ class ImportBahan
         } finally {
             fclose($handle);
         }
-    }
-
-    private function normalisasiNama(string $nama): string
-    {
-        return mb_strtolower(
-            preg_replace('/\s+/', ' ', trim($nama))
-        );
-    }
-
-    private function warn(string $pesan): void
-    {
-        echo $pesan . PHP_EOL;
-    }
-
-    private function info(string $pesan): void
-    {
-        echo $pesan . PHP_EOL;
     }
 }

@@ -6,13 +6,16 @@ use App\Models\Bahan;
 use App\Models\Menu;
 use App\Models\Resep;
 use RuntimeException;
+use Throwable;
 
 class ImportResep
 {
-    public function import(string $file): void
+    public function import(string $file): array
     {
-        $jumlah = 0;
+        $berhasil = 0;
         $dilewati = 0;
+        $gagal = 0;
+        $detail = [];
 
         $menus = Menu::all()->keyBy('kode_menu');
         $bahans = Bahan::all();
@@ -25,86 +28,95 @@ class ImportResep
         ]);
 
         foreach ($barisCsv as $baris) {
-            $kodeMenu = trim($baris['kode_menu']);
-            $namaBahan = trim($baris['nama_bahan']);
-            $takaran = trim($baris['takaran']);
-            $satuan = mb_strtolower(trim($baris['satuan']));
             $nomor = $baris['_nomor_baris'];
 
-            if (
-                $kodeMenu === '' ||
-                $namaBahan === '' ||
-                ! is_numeric($takaran) ||
-                (float) $takaran <= 0 ||
-                ! in_array($satuan, ['g', 'ml', 'pcs'], true)
-            ) {
-                $this->warn("Data resep tidak valid pada baris {$nomor}");
-                $dilewati++;
+            if ($baris['_baris_tidak_valid'] ?? false) {
+                $gagal++;
+                $detail[] = "Baris {$nomor}: format CSV tidak valid.";
                 continue;
             }
 
-            $menu = $menus->get($kodeMenu);
+            try {
+                $kodeMenu = trim($baris['kode_menu']);
+                $namaBahan = trim($baris['nama_bahan']);
+                $takaran = trim($baris['takaran']);
+                $satuan = mb_strtolower(trim($baris['satuan']));
 
-            if (! $menu) {
-                $this->warn("Kode menu tidak ditemukan: {$kodeMenu}");
-                $dilewati++;
-                continue;
-            }
+                if (
+                    $kodeMenu === '' ||
+                    $namaBahan === '' ||
+                    ! is_numeric($takaran) ||
+                    (float) $takaran <= 0 ||
+                    ! in_array($satuan, ['g', 'ml', 'pcs'], true)
+                ) {
+                    $gagal++;
+                    $detail[] = "Baris {$nomor}: data resep tidak valid.";
+                    continue;
+                }
 
-            $bahan = $bahans->first(
-                fn ($item) =>
-                    $this->normalisasiNama($item->nama_bahan) ===
-                    $this->normalisasiNama($namaBahan)
-            );
+                $menu = $menus->get($kodeMenu);
 
-            if (! $bahan) {
-                $bahan = $this->cocokkanTypo(
-                    $namaBahan,
-                    $satuan,
-                    $bahans
+                if (! $menu) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: kode menu '{$kodeMenu}' tidak ditemukan.";
+                    continue;
+                }
+
+                $bahan = $bahans->first(
+                    fn ($item) =>
+                        $this->normalisasiNama($item->nama_bahan) ===
+                        $this->normalisasiNama($namaBahan)
                 );
+
+                if (! $bahan) {
+                    $bahan = $this->cocokkanTypo(
+                        $namaBahan,
+                        $satuan,
+                        $bahans
+                    );
+                }
+
+                if (! $bahan) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: bahan '{$namaBahan}' tidak dikenal atau ambigu.";
+                    continue;
+                }
+
+                if ($bahan->satuan !== $satuan) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: satuan '{$namaBahan}' tidak cocok.";
+                    continue;
+                }
+
+                $sudahAda = Resep::where('menu_id', $menu->id)
+                    ->where('bahan_id', $bahan->id)
+                    ->exists();
+
+                if ($sudahAda) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: resep {$menu->nama_menu} - {$bahan->nama_bahan} sudah ada.";
+                    continue;
+                }
+
+                Resep::create([
+                    'menu_id' => $menu->id,
+                    'bahan_id' => $bahan->id,
+                    'takaran' => (float) $takaran,
+                ]);
+
+                $berhasil++;
+            } catch (Throwable $e) {
+                $gagal++;
+                $detail[] = "Baris {$nomor}: {$e->getMessage()}";
             }
-
-            if (! $bahan) {
-                $this->warn(
-                    "Bahan tidak dikenal atau ambigu pada resep: {$namaBahan}"
-                );
-                $dilewati++;
-                continue;
-            }
-
-            if ($bahan->satuan !== $satuan) {
-                $this->warn(
-                    "Satuan resep tidak cocok: {$namaBahan}. " .
-                    "CSV: {$satuan}, database: {$bahan->satuan}"
-                );
-                $dilewati++;
-                continue;
-            }
-
-            $sudahAda = Resep::where('menu_id', $menu->id)
-                ->where('bahan_id', $bahan->id)
-                ->exists();
-
-            if ($sudahAda) {
-                $this->warn(
-                    "Resep duplikat dilewati: {$menu->nama_menu} - {$bahan->nama_bahan}"
-                );
-                $dilewati++;
-                continue;
-            }
-
-            Resep::create([
-                'menu_id' => $menu->id,
-                'bahan_id' => $bahan->id,
-                'takaran' => (float) $takaran,
-            ]);
-
-            $jumlah++;
         }
 
-        $this->info("Resep berhasil diimpor: {$jumlah}");
-        $this->warn("Resep dilewati: {$dilewati}");
+        return [
+            'berhasil' => $berhasil,
+            'dilewati' => $dilewati,
+            'gagal' => $gagal,
+            'detail' => $detail,
+        ];
     }
 
     private function cocokkanTypo(
@@ -149,13 +161,7 @@ class ImportResep
             return null;
         }
 
-        $hasil = $kandidat[0]['bahan'];
-
-        $this->info(
-            "Nama '{$nama}' dicocokkan dengan '{$hasil->nama_bahan}'"
-        );
-
-        return $hasil;
+        return $kandidat[0]['bahan'];
     }
 
     private function bacaCsv(string $file, array $kolomWajib): array
@@ -163,14 +169,14 @@ class ImportResep
         $handle = fopen($file, 'r');
 
         if (! $handle) {
-            throw new RuntimeException("Tidak dapat membaca {$file}");
+            throw new RuntimeException('Tidak dapat membaca file CSV.');
         }
 
         try {
             $header = fgetcsv($handle);
 
             if (! $header) {
-                throw new RuntimeException("CSV kosong: {$file}");
+                throw new RuntimeException('File CSV kosong.');
             }
 
             $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
@@ -179,7 +185,7 @@ class ImportResep
             foreach ($kolomWajib as $kolom) {
                 if (! in_array($kolom, $header, true)) {
                     throw new RuntimeException(
-                        "Kolom '{$kolom}' tidak ditemukan pada {$file}"
+                        "Kolom '{$kolom}' tidak ditemukan pada file CSV."
                     );
                 }
             }
@@ -194,7 +200,11 @@ class ImportResep
                     count($baris) !== count($header) ||
                     count(array_filter($baris, fn ($v) => $v !== null)) === 0
                 ) {
-                    $this->warn("Baris CSV tidak valid: {$file}, baris {$nomorBaris}");
+                    $hasil[] = [
+                        '_nomor_baris' => $nomorBaris,
+                        '_baris_tidak_valid' => true,
+                    ];
+
                     continue;
                 }
 
@@ -215,15 +225,5 @@ class ImportResep
         return mb_strtolower(
             preg_replace('/\s+/', ' ', trim($nama))
         );
-    }
-
-    private function warn(string $pesan): void
-    {
-        echo $pesan . PHP_EOL;
-    }
-
-    private function info(string $pesan): void
-    {
-        echo $pesan . PHP_EOL;
     }
 }

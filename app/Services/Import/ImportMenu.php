@@ -5,13 +5,16 @@ namespace App\Services\Import;
 use App\Models\KategoriMenu;
 use App\Models\Menu;
 use RuntimeException;
+use Throwable;
 
 class ImportMenu
 {
-    public function import(string $file): void
+    public function import(string $file): array
     {
-        $jumlah = 0;
+        $berhasil = 0;
         $dilewati = 0;
+        $gagal = 0;
+        $detail = [];
 
         $kategori = KategoriMenu::all()->keyBy(
             fn ($item) => $this->normalisasiNama($item->nama_kategori)
@@ -25,59 +28,75 @@ class ImportMenu
         ]);
 
         foreach ($barisCsv as $baris) {
-            $kode = trim($baris['kode']);
-            $nama = trim($baris['nama_menu']);
-            $namaKategori = trim($baris['kategori']);
-            $harga = trim($baris['harga_jual']);
             $nomor = $baris['_nomor_baris'];
 
-            if (
-                $kode === '' ||
-                $nama === '' ||
-                ! is_numeric($harga) ||
-                (float) $harga <= 0
-            ) {
-                $this->warn("Data menu tidak valid pada baris {$nomor}");
-                $dilewati++;
+            if ($baris['_baris_tidak_valid'] ?? false) {
+                $gagal++;
+                $detail[] = "Baris {$nomor}: format baris CSV tidak valid.";
                 continue;
             }
 
-            $kategoriMenu = $kategori->get(
-                $this->normalisasiNama($namaKategori)
-            );
+            try {
+                $kode = trim($baris['kode']);
+                $nama = trim($baris['nama_menu']);
+                $namaKategori = trim($baris['kategori']);
+                $harga = trim($baris['harga_jual']);
 
-            if (! $kategoriMenu) {
-                $this->warn("Kategori menu tidak ditemukan: {$namaKategori}");
-                $dilewati++;
-                continue;
+                if (
+                    $kode === '' ||
+                    $nama === '' ||
+                    ! is_numeric($harga) ||
+                    (float) $harga <= 0
+                ) {
+                    $gagal++;
+                    $detail[] = "Baris {$nomor}: data menu tidak valid.";
+                    continue;
+                }
+
+                $kategoriMenu = $kategori->get(
+                    $this->normalisasiNama($namaKategori)
+                );
+
+                if (! $kategoriMenu) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: kategori '{$namaKategori}' tidak ditemukan.";
+                    continue;
+                }
+
+                $sudahAda = Menu::where('kode_menu', $kode)->exists()
+                    || Menu::whereRaw(
+                        'LOWER(TRIM(nama_menu)) = ?',
+                        [$this->normalisasiNama($nama)]
+                    )->exists();
+
+                if ($sudahAda) {
+                    $dilewati++;
+                    $detail[] = "Baris {$nomor}: menu duplikat ({$nama}) dilewati.";
+                    continue;
+                }
+
+                Menu::create([
+                    'kode_menu' => $kode,
+                    'nama_menu' => $nama,
+                    'kategori_menu_id' => $kategoriMenu->id,
+                    'deskripsi' => null,
+                    'harga_jual' => (float) $harga,
+                    'status_aktif' => true,
+                ]);
+
+                $berhasil++;
+            } catch (Throwable $e) {
+                $gagal++;
+                $detail[] = "Baris {$nomor}: {$e->getMessage()}";
             }
-
-            $sudahAda = Menu::where('kode_menu', $kode)->exists()
-                || Menu::whereRaw(
-                    'LOWER(TRIM(nama_menu)) = ?',
-                    [$this->normalisasiNama($nama)]
-                )->exists();
-
-            if ($sudahAda) {
-                $this->warn("Menu duplikat dilewati: {$nama}");
-                $dilewati++;
-                continue;
-            }
-
-            Menu::create([
-                'kode_menu' => $kode,
-                'nama_menu' => $nama,
-                'kategori_menu_id' => $kategoriMenu->id,
-                'deskripsi' => null,
-                'harga_jual' => (float) $harga,
-                'status_aktif' => true,
-            ]);
-
-            $jumlah++;
         }
 
-        $this->info("Menu berhasil diimpor: {$jumlah}");
-        $this->warn("Menu dilewati: {$dilewati}");
+        return [
+            'berhasil' => $berhasil,
+            'dilewati' => $dilewati,
+            'gagal' => $gagal,
+            'detail' => $detail,
+        ];
     }
 
     private function bacaCsv(string $file, array $kolomWajib): array
@@ -85,14 +104,14 @@ class ImportMenu
         $handle = fopen($file, 'r');
 
         if (! $handle) {
-            throw new RuntimeException("Tidak dapat membaca {$file}");
+            throw new RuntimeException("Tidak dapat membaca file CSV.");
         }
 
         try {
             $header = fgetcsv($handle);
 
             if (! $header) {
-                throw new RuntimeException("CSV kosong: {$file}");
+                throw new RuntimeException("File CSV kosong.");
             }
 
             $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
@@ -101,7 +120,7 @@ class ImportMenu
             foreach ($kolomWajib as $kolom) {
                 if (! in_array($kolom, $header, true)) {
                     throw new RuntimeException(
-                        "Kolom '{$kolom}' tidak ditemukan pada {$file}"
+                        "Kolom '{$kolom}' tidak ditemukan pada file CSV."
                     );
                 }
             }
@@ -116,7 +135,10 @@ class ImportMenu
                     count($baris) !== count($header) ||
                     count(array_filter($baris, fn ($v) => $v !== null)) === 0
                 ) {
-                    $this->warn("Baris CSV tidak valid: {$file}, baris {$nomorBaris}");
+                    $hasil[] = [
+                        '_nomor_baris' => $nomorBaris,
+                        '_baris_tidak_valid' => true,
+                    ];
                     continue;
                 }
 
@@ -137,15 +159,5 @@ class ImportMenu
         return mb_strtolower(
             preg_replace('/\s+/', ' ', trim($nama))
         );
-    }
-
-    private function warn(string $pesan): void
-    {
-        echo $pesan . PHP_EOL;
-    }
-
-    private function info(string $pesan): void
-    {
-        echo $pesan . PHP_EOL;
     }
 }
