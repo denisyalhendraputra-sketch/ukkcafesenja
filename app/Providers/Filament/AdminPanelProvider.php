@@ -29,6 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->brandName('Cafe Senja')
             ->login(Login::class)
             ->profile(EditProfile::class)
             ->colors([

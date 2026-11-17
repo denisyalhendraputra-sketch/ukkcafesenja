@@ -67,15 +67,34 @@ class PesananAktif extends Page
 
     public function tutupDetail(): void { $this->selectedOrderId = null; }
 
-    public function prosesPesanan(int $pesananId): void
+   public function konfirmasiPembayaran(int $pesananId): void
     {
         abort_unless(auth()->user()?->role === 'cashier', 403);
+
         DB::transaction(function () use ($pesananId) {
-            $pesanan = Pesanan::query()->lockForUpdate()->findOrFail($pesananId);
-            if ($pesanan->status !== 'Baru') throw ValidationException::withMessages(['status' => 'Pesanan tidak dapat diproses.']);
-            $pesanan->update(['status' => 'Diproses']);
+            $pesanan = Pesanan::query()
+                ->lockForUpdate()
+                ->findOrFail($pesananId);
+
+            if (
+                $pesanan->status !== 'Baru' ||
+                $pesanan->status_pembayaran !== 'Belum Dibayar'
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pembayaran pesanan ini tidak dapat dikonfirmasi.',
+                ]);
+            }
+
+            $pesanan->update([
+                'status_pembayaran' => 'Sudah Dibayar',
+                'status' => 'Diproses',
+            ]);
         });
-        Notification::make()->title('Pesanan berhasil diproses')->success()->send();
+
+        Notification::make()
+            ->title('Pembayaran berhasil dikonfirmasi')
+            ->success()
+            ->send();
     }
 
     public function selesaikanPesanan(int $pesananId): void

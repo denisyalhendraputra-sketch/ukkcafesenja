@@ -64,6 +64,9 @@ class ResetPasswordPelanggan extends Page
         $pelanggan->must_change_password = true;
         $pelanggan->save();
 
+        // Cabut seluruh token login pelanggan sebelumnya
+        $pelanggan->tokens()->delete();
+
         Notification::make()
             ->title('Password berhasil direset')
             ->body(

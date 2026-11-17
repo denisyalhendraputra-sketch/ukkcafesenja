@@ -186,9 +186,14 @@
                         <strong>{{ $selectedOrder->metode_pembayaran }}</strong>
                     </div>
 
-                    <div class="pos-receipt-row">
-                        <span>Status</span>
+                    <div>
+                        <span>Status Pesanan</span>
                         <strong>{{ $selectedOrder->status }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Status Pembayaran</span>
+                        <strong>{{ $selectedOrder->status_pembayaran }}</strong>
                     </div>
                 </div>
 
@@ -239,8 +244,23 @@
 
             <div class="pos-action-buttons">
                 @if ($selectedOrder->status === 'Baru')
-                    <x-filament::button wire:click="prosesPesanan({{ $selectedOrder->id }})" color="info" icon="heroicon-o-play" wire:confirm="Proses pesanan ini?">Proses Pesanan</x-filament::button>
-                    <x-filament::button wire:click="batalkanPesanan({{ $selectedOrder->id }})" color="danger" icon="heroicon-o-x-circle" wire:confirm="Batalkan pesanan ini? Stok bahan akan dikembalikan.">Batalkan Pesanan</x-filament::button>
+                    <x-filament::button
+                        wire:click="konfirmasiPembayaran({{ $selectedOrder->id }})"
+                        color="success"
+                        icon="heroicon-o-check-circle"
+                        wire:confirm="Konfirmasi bahwa pembayaran pesanan ini sudah diterima?"
+                    >
+                        Konfirmasi Pembayaran
+                    </x-filament::button>
+
+                    <x-filament::button
+                        wire:click="batalkanPesanan({{ $selectedOrder->id }})"
+                        color="danger"
+                        icon="heroicon-o-x-circle"
+                        wire:confirm="Batalkan pesanan ini? Stok bahan akan dikembalikan."
+                    >
+                        Batalkan Pesanan
+                    </x-filament::button>
                 @elseif ($selectedOrder->status === 'Diproses')
                     <x-filament::button wire:click="selesaikanPesanan({{ $selectedOrder->id }})" color="success" icon="heroicon-o-check-circle" wire:confirm="Tandai pesanan ini sudah selesai?">Selesaikan Pesanan</x-filament::button>
                 @endif

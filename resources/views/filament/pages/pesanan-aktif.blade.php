@@ -87,6 +87,16 @@
                     </span>
                 </div>
 
+                <div class="pesanan-card-info">
+                    <span>
+                        Pembayaran: {{ $item->metode_pembayaran }}
+                    </span>
+
+                    <span>
+                        {{ $item->status_pembayaran }}
+                    </span>
+                </div>
+
                 <div class="pesanan-card-items">
                     @foreach ($item->detailPesanan->take(3) as $detail)
                         <div class="pesanan-menu-item">
@@ -178,6 +188,13 @@
                 </div>
 
                 <div>
+                    <div class="pesanan-info-label">Status Pembayaran</div>
+                    <div class="pesanan-info-value">
+                        {{ $pesananDipilih->status_pembayaran }}
+                    </div>
+                </div>
+
+                <div>
                     <div class="pesanan-info-label">Pelanggan</div>
                     <div class="pesanan-info-value">
                         {{ $pesananDipilih->pelanggan?->name ?? 'Pesanan Kasir' }}
@@ -234,14 +251,14 @@
 
             <div class="pesanan-detail-actions">
                 @if ($pesananDipilih->status === 'Baru')
-                    <x-filament::button
-                        wire:click="prosesPesanan({{ $pesananDipilih->id }})"
-                        color="info"
-                        icon="heroicon-o-play"
-                        wire:confirm="Proses pesanan ini?"
-                    >
-                        Proses Pesanan
-                    </x-filament::button>
+                <x-filament::button
+                    wire:click="konfirmasiPembayaran({{ $pesananDipilih->id }})"
+                    color="success"
+                    icon="heroicon-o-check-circle"
+                    wire:confirm="Konfirmasi bahwa pembayaran pesanan ini sudah diterima?"
+                >
+                    Konfirmasi Pembayaran
+                </x-filament::button>
 
                     <x-filament::button
                         wire:click="batalkanPesanan({{ $pesananDipilih->id }})"

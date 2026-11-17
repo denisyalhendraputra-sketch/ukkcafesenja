@@ -168,6 +168,7 @@ class PesananService
                 'kasir_id' => auth()->id(),
                 'nomor_meja' => $nomorMeja,
                 'metode_pembayaran' => $metodePembayaran,
+                'status_pembayaran' => 'Belum Dibayar',
                 'status' => 'Baru',
                 'subtotal' => round($subtotal, 2),
                 'biaya_layanan' => $biayaLayanan,

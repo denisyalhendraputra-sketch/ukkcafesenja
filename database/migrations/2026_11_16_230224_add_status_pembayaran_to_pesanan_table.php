@@ -6,23 +6,19 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::table('pesanan', function (Blueprint $table) {
-            //
+            $table->string('status_pembayaran', 20)
+                ->default('Belum Dibayar')
+                ->after('metode_pembayaran');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('pesanan', function (Blueprint $table) {
-            //
+            $table->dropColumn('status_pembayaran');
         });
     }
 };
