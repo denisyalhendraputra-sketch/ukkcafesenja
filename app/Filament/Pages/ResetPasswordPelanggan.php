@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Models\User;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -21,6 +20,14 @@ class ResetPasswordPelanggan extends Page
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
     public string $search = '';
+
+    public bool $showResetModal = false;
+
+    public string $namaPelangganReset = '';
+
+    public string $nomorPelangganReset = '';
+
+    public string $passwordSementara = '';
 
     public static function canAccess(): bool
     {
@@ -64,19 +71,21 @@ class ResetPasswordPelanggan extends Page
         $pelanggan->must_change_password = true;
         $pelanggan->save();
 
-        // Cabut seluruh token login pelanggan sebelumnya
         $pelanggan->tokens()->delete();
 
-        Notification::make()
-            ->title('Password berhasil direset')
-            ->body(
-                "Pelanggan: {$pelanggan->name}\n" .
-                "Nomor HP: {$pelanggan->phone}\n" .
-                "Password sementara: {$passwordSementara}\n\n" .
-                "Pelanggan wajib mengganti password saat login berikutnya."
-            )
-            ->success()
-            ->persistent()
-            ->send();
+        $this->namaPelangganReset = $pelanggan->name;
+        $this->nomorPelangganReset = $pelanggan->phone;
+        $this->passwordSementara = $passwordSementara;
+
+        $this->showResetModal = true;
+    }
+
+    public function tutupResetModal(): void
+    {
+        $this->showResetModal = false;
+
+        $this->namaPelangganReset = '';
+        $this->nomorPelangganReset = '';
+        $this->passwordSementara = '';
     }
 }

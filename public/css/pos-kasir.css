@@ -505,3 +505,93 @@
 }
 
 
+
+/* ==============================
+   TEMA TERANG DAN GELAP POS KASIR
+============================== */
+:root {
+    --pos-bg: #ffffff;
+    --pos-surface: #ffffff;
+    --pos-surface-soft: #f4f4f5;
+    --pos-text: #18181b;
+    --pos-muted: #71717a;
+    --pos-border: #e4e4e7;
+    --pos-input: #ffffff;
+}
+
+html.dark {
+    --pos-bg: #18181b;
+    --pos-surface: #18181b;
+    --pos-surface-soft: #27272a;
+    --pos-text: #f4f4f5;
+    --pos-muted: #a1a1aa;
+    --pos-border: #3f3f46;
+    --pos-input: #18181b;
+}
+
+.pos-menu-card,
+.pos-order-panel,
+.pos-order-card,
+.pos-receipt {
+    background: var(--pos-surface) !important;
+    color: var(--pos-text) !important;
+    border-color: var(--pos-border) !important;
+}
+
+.pos-menu-placeholder,
+.pos-empty {
+    background: var(--pos-surface-soft) !important;
+    color: var(--pos-muted) !important;
+}
+
+.pos-menu-card,
+.pos-order-card,
+.pos-order-item,
+.pos-summary,
+.pos-total {
+    border-color: var(--pos-border) !important;
+}
+
+.pos-search,
+.pos-form-group select {
+    background: var(--pos-input) !important;
+    color: var(--pos-text) !important;
+    border-color: var(--pos-border) !important;
+}
+
+.pos-menu-hint,
+.pos-order-card-time,
+.pos-order-card-info,
+.pos-order-list-count {
+    color: var(--pos-muted) !important;
+}
+
+.pos-order-card-items {
+    color: var(--pos-text) !important;
+}
+
+.pos-quantity button {
+    background: var(--pos-surface-soft);
+    color: var(--pos-text);
+    border-color: var(--pos-border) !important;
+}
+
+.pos-order-list-empty {
+    background: var(--pos-surface-soft);
+    color: var(--pos-muted);
+    border-color: var(--pos-border);
+}
+
+.pos-order-list .pos-order-list-scroll::-webkit-scrollbar-track {
+    background: var(--pos-surface-soft);
+}
+
+.pos-receipt {
+    color: var(--pos-text) !important;
+}
+
+.pos-receipt-header,
+.pos-receipt-info,
+.pos-receipt-items {
+    border-color: var(--pos-border) !important;
+}

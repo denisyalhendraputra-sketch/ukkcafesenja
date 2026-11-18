@@ -1,8 +1,8 @@
-<link rel="stylesheet" href="{{ asset('css/reset-password-pelanggan.css') }}">
 <x-filament-panels::page>
-    <div class="reset-pelanggan-container">
+    <div>
+        <link rel="stylesheet" href="{{ asset('css/reset-password-pelanggan.css') }}">
 
-        <div class="reset-pelanggan-header">
+        <div class="reset-pelanggan-container">
             <h2>Cari Akun Pelanggan</h2>
             <p>Cari pelanggan menggunakan nama atau nomor telepon.</p>
         </div>
@@ -38,15 +38,13 @@
                             <td>{{ $item->name }}</td>
                             <td>{{ $item->phone }}</td>
                             <td class="text-center">
-                                <x-filament::button
-                                    color="warning"
-                                    size="sm"
-                                    icon="heroicon-o-key"
+                                <button
+                                    type="button"
                                     wire:click="resetPassword({{ $item->id }})"
-                                    wire:confirm="Reset password pelanggan ini?"
+                                    class="reset-pelanggan-button"
                                 >
                                     Reset Password
-                                </x-filament::button>
+                                </button>
                             </td>
                         </tr>
                     @empty
@@ -66,5 +64,52 @@
             @endif
         </div>
 
+        @if ($showResetModal)
+            <div class="reset-modal-overlay">
+                <div class="reset-modal">
+                    <div class="reset-modal-icon">
+                        <span>✓</span>
+                    </div>
+
+                    <h2>Password Berhasil Direset</h2>
+                    <p class="reset-modal-description">
+                        Password sementara pelanggan berhasil dibuat.
+                    </p>
+
+                    <div class="reset-modal-info">
+                        <span>Nama Pelanggan</span>
+                        <strong>{{ $namaPelangganReset }}</strong>
+
+                        <span>Nomor HP</span>
+                        <strong>{{ $nomorPelangganReset }}</strong>
+
+                        <span>Password Sementara</span>
+                        <div class="reset-password-field">
+                            <strong>{{ $passwordSementara }}</strong>
+
+                            <button
+                                type="button"
+                                onclick="navigator.clipboard.writeText(@js($passwordSementara))"
+                                class="reset-copy-button"
+                            >
+                                Salin Password
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="reset-modal-warning">
+                        Pelanggan wajib mengganti password saat login berikutnya.
+                    </div>
+
+                    <button
+                        type="button"
+                        wire:click="tutupResetModal"
+                        class="reset-modal-close"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        @endif
     </div>
 </x-filament-panels::page>
