@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Home.css';
 
+
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -98,7 +99,10 @@ const Home: React.FC = () => {
           <IonLabel>Home</IonLabel>
         </IonTabButton>
 
-        <IonTabButton tab="menu">
+        <IonTabButton
+          tab="menu"
+          onClick={() => navigate('/drink-menu')}
+        >
           <IonIcon icon={cafeOutline} />
           <IonLabel>Drink Menu</IonLabel>
         </IonTabButton>
