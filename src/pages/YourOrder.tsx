@@ -1,3 +1,4 @@
+
 import {
   IonContent,
   IonPage,
@@ -37,7 +38,6 @@ import {
 } from '../services/cart';
 
 import './YourOrder.css';
-
 
 const YourOrder: React.FC = () => {
   const navigate = useNavigate();
@@ -126,7 +126,6 @@ const YourOrder: React.FC = () => {
     <IonPage>
       <IonContent fullscreen className="order-content">
         <div className="order-container">
-
           <header className="order-header">
             <h2>Your Order</h2>
           </header>
@@ -257,7 +256,6 @@ const YourOrder: React.FC = () => {
 
           {activeTab === 'receipt' && (
             <section className="order-section">
-
               <div className="receipt-heading">
                 <div>
                   <h3>Queue Receipt</h3>
@@ -306,19 +304,21 @@ const YourOrder: React.FC = () => {
               ) : (
                 <div className="receipt-list">
                   {orders.map((order) => (
-                    <article
-                      className="receipt-card"
+                    <button
+                      type="button"
+                      className="receipt-card-trigger"
                       key={order.id}
+                      onClick={() =>
+                        navigate(`/receipt/${order.id}`)
+                      }
                     >
-                      <div className="receipt-top">
-                        <div>
-                          <span className="receipt-label">
-                            QUEUE NUMBER
-                          </span>
-
-                          <h3 className="receipt-code">
-                            {order.kode_antrean}
-                          </h3>
+                      <div className="receipt-card-main">
+                        <div className="receipt-card-code">
+                          <span>QUEUE NUMBER / REDEEM CODE</span>
+                          <h3>{order.kode_antrean}</h3>
+                          <p>
+                            {formatOrderDate(order.created_at)}
+                          </p>
                         </div>
 
                         <span className="receipt-status">
@@ -326,115 +326,24 @@ const YourOrder: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="receipt-date">
-                        <span>Order Date</span>
-                        <strong>
-                          {formatOrderDate(order.created_at)}
-                        </strong>
-                      </div>
+                      <div className="receipt-card-bottom">
+                        <div>
+                          <span>Total Pembayaran</span>
+                          <strong>
+                            {formatPrice(Number(order.total))}
+                          </strong>
+                        </div>
 
-                      <div className="receipt-info-row">
-                        <span>Order Type</span>
-                        <strong>
-                          {order.nomor_meja
-                            ? `Dine In - Table ${order.nomor_meja}`
-                            : 'Takeaway'}
-                        </strong>
-                      </div>
-
-                      <div className="receipt-info-row">
-                        <span>Payment Method</span>
-                        <strong>
-                          {order.metode_pembayaran}
-                        </strong>
-                      </div>
-
-                      <div className="receipt-info-row">
-                        <span>Payment Status</span>
-                        <strong className="receipt-payment-status">
-                          {order.status_pembayaran}
-                        </strong>
-                      </div>
-
-                      <div className="receipt-divider" />
-
-                      <h4 className="receipt-items-title">
-                        Order Details
-                      </h4>
-
-                      <div className="receipt-items">
-                        {order.detail_pesanan?.map((detail) => (
-                          <div
-                            className="receipt-item"
-                            key={detail.id}
-                          >
-                            <div className="receipt-item-name">
-                              <strong>
-                                {detail.nama_menu}
-                              </strong>
-
-                              <span>
-                                {detail.jumlah} x{' '}
-                                {formatPrice(
-                                  Number(detail.harga_satuan),
-                                )}
-                              </span>
-                            </div>
-
-                            <strong>
-                              {formatPrice(
-                                Number(detail.subtotal),
-                              )}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="receipt-divider" />
-
-                      <div className="receipt-total-row">
-                        <span>Subtotal</span>
-                        <span>
-                          {formatPrice(Number(order.subtotal))}
+                        <span className="receipt-expand">
+                          Lihat Detail →
                         </span>
                       </div>
-
-                      <div className="receipt-total-row">
-                        <span>Service Fee (5%)</span>
-                        <span>
-                          {formatPrice(
-                            Number(order.biaya_layanan),
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="receipt-total-row">
-                        <span>Tax (10%)</span>
-                        <span>
-                          {formatPrice(Number(order.pajak))}
-                        </span>
-                      </div>
-
-                      <div className="receipt-grand-total">
-                        <strong>Total</strong>
-                        <strong>
-                          {formatPrice(Number(order.total))}
-                        </strong>
-                      </div>
-
-                      <div className="receipt-footer">
-                        <IonIcon icon={documentTextOutline} />
-                        <span>
-                          Please show this queue number to the cashier.
-                        </span>
-                      </div>
-                    </article>
+                    </button>
                   ))}
                 </div>
               )}
             </section>
           )}
-
         </div>
       </IonContent>
 

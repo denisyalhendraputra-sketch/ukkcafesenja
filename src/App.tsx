@@ -13,6 +13,7 @@ import Checkout from './pages/Checkout';
 import DrinkMenu from './pages/DrinkMenu';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import ReceiptDetail from './pages/ReceiptDetail';
 import YourOrder from './pages/YourOrder';
 import {
   isAuthenticated,
@@ -109,10 +110,10 @@ const App = (): ReactElement => (
         />
 
         <Route
-          path="/checkout"
+          path="/receipt/:orderId"
           element={
             <ProtectedRoute>
-              <Checkout />
+              <ReceiptDetail />
             </ProtectedRoute>
           }
         />

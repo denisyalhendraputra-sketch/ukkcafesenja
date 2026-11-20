@@ -418,3 +418,256 @@
     align-items: flex-start;
   }
 }
+
+
+
+/* COMPACT RECEIPT CARD */
+
+.receipt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.receipt-card {
+  overflow: hidden;
+  border: 1px solid #e7d4b1;
+  border-radius: 14px;
+  background: #fffdf7;
+  box-shadow: 0 3px 10px rgba(81, 53, 34, 0.05);
+}
+
+.receipt-card-trigger {
+  display: block;
+  width: 100%;
+  padding: 18px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.receipt-card-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.receipt-card-code span,
+.receipt-redeem span {
+  color: #a18a70;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.receipt-card-code h3 {
+  margin: 7px 0;
+  color: #68452c;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.receipt-card-code p {
+  margin: 0;
+  color: #92785d;
+  font-size: 12px;
+}
+
+.receipt-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px dashed #d9c49c;
+}
+
+.receipt-card-bottom div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.receipt-card-bottom div span {
+  color: #92785d;
+  font-size: 11px;
+}
+
+.receipt-card-bottom div strong {
+  color: #513522;
+  font-size: 17px;
+}
+
+.receipt-expand {
+  color: #916b43;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.receipt-details {
+  padding: 18px;
+  border-top: 1px solid #eadbbd;
+  background: #fffaf0;
+}
+
+.receipt-redeem {
+  padding: 17px;
+  margin-bottom: 18px;
+  border: 1px dashed #c9a879;
+  border-radius: 12px;
+  background: #f8efd9;
+  text-align: center;
+}
+
+.receipt-redeem h2 {
+  margin: 10px 0 15px;
+  color: #68452c;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.receipt-copy-button {
+  --background: #68452c;
+  --background-activated: #513522;
+  --color: #fffdf7;
+  --border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.receipt-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+}
+
+.receipt-detail-row span {
+  color: #92785d;
+  font-size: 12px;
+}
+
+.receipt-detail-row strong {
+  max-width: 60%;
+  color: #513522;
+  font-size: 12px;
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .receipt-card-trigger {
+    padding: 15px;
+  }
+
+  .receipt-details {
+    padding: 15px;
+  }
+
+  .receipt-card-code h3 {
+    font-size: 19px;
+  }
+
+  .receipt-redeem h2 {
+    font-size: 23px;
+  }
+}
+
+
+/* COMPACT RECEIPT CARD */
+
+.receipt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.receipt-card-trigger {
+  display: block;
+  width: 100%;
+  padding: 18px;
+  border: 1px solid #e7d4b1;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(81, 53, 34, 0.05);
+}
+
+.receipt-card-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.receipt-card-code span {
+  color: #a18a70;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.receipt-card-code h3 {
+  margin: 7px 0;
+  color: #68452c;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.receipt-card-code p {
+  margin: 0;
+  color: #92785d;
+  font-size: 12px;
+}
+
+.receipt-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px dashed #d9c49c;
+}
+
+.receipt-card-bottom div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.receipt-card-bottom div span {
+  color: #92785d;
+  font-size: 11px;
+}
+
+.receipt-card-bottom div strong {
+  color: #513522;
+  font-size: 17px;
+}
+
+.receipt-expand {
+  color: #916b43;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .receipt-card-trigger {
+    padding: 15px;
+  }
+
+  .receipt-card-code h3 {
+    font-size: 19px;
+  }
+}
