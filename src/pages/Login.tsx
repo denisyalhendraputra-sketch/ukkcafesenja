@@ -1,4 +1,3 @@
-
 import {
   IonButton,
   IonContent,
@@ -7,15 +6,74 @@ import {
   IonSegment,
   IonSegmentButton,
   IonLabel,
+  IonLoading,
 } from '@ionic/react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { loginCustomer } from '../services/api';
 import './Login.css';
 
 const Login: React.FC = () => {
+  const navigate = useNavigate();
+
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const handleLogin = async () => {
+    if (!phone.trim() || !password) {
+      setMessage('Nomor HP dan password wajib diisi.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setMessage('');
+
+      const result = await loginCustomer(phone.trim(), password);
+
+      localStorage.setItem('cafe_token', result.token);
+      localStorage.setItem('cafe_user', JSON.stringify(result.user));
+
+      if (result.must_change_password) {
+        setMessage(
+          'Login berhasil. Akun ini wajib mengganti password sementara. Halaman ganti password akan kita buat berikutnya.',
+        );
+        return;
+      }
+
+      navigate('/home', { replace: true });
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : 'Terjadi kesalahan saat login.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignup = () => {
+    if (!phone.trim() || !password || !confirmPassword) {
+      setMessage('Semua kolom wajib diisi.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setMessage('Password minimal 8 karakter.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setMessage('Konfirmasi password tidak sesuai.');
+      return;
+    }
+
+    setMessage('Fitur pendaftaran belum tersedia karena API registrasi belum dibuat.');
+  };
 
   return (
     <IonPage>
@@ -29,9 +87,10 @@ const Login: React.FC = () => {
           <main className="auth-card">
             <IonSegment
               value={mode}
-              onIonChange={(event) =>
-                setMode(event.detail.value as 'login' | 'signup')
-              }
+              onIonChange={(event) => {
+                setMode(event.detail.value as 'login' | 'signup');
+                setMessage('');
+              }}
               className="auth-segment"
             >
               <IonSegmentButton value="login">
@@ -85,13 +144,36 @@ const Login: React.FC = () => {
                 </button>
               )}
 
-              <IonButton expand="block" className="auth-submit">
+              {message && (
+                <p
+                  role="alert"
+                  style={{
+                    color: '#a33b2b',
+                    fontSize: '13px',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {message}
+                </p>
+              )}
+
+              <IonButton
+                expand="block"
+                className="auth-submit"
+                onClick={mode === 'login' ? handleLogin : handleSignup}
+                disabled={loading}
+              >
                 {mode === 'login' ? 'Login' : 'Sign Up'}
               </IonButton>
             </div>
           </main>
         </div>
       </IonContent>
+
+      <IonLoading
+        isOpen={loading}
+        message="Sedang login..."
+      />
     </IonPage>
   );
 };
