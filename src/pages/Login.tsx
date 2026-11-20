@@ -1,3 +1,4 @@
+
 import {
   IonButton,
   IonContent,
@@ -7,6 +8,7 @@ import {
   IonSegmentButton,
   IonLabel,
   IonLoading,
+  IonAlert,
 } from '@ionic/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +25,7 @@ const Login: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [showForgotAlert, setShowForgotAlert] = useState(false);
 
   const handleLogin = async () => {
     if (!phone.trim() || !password) {
@@ -40,16 +43,15 @@ const Login: React.FC = () => {
       localStorage.setItem('cafe_user', JSON.stringify(result.user));
 
       if (result.must_change_password) {
-        setMessage(
-          'Login berhasil. Akun ini wajib mengganti password sementara. Halaman ganti password akan kita buat berikutnya.',
-        );
-        return;
+        navigate('/change-password', { replace: true });
+      } else {
+        navigate('/home', { replace: true });
       }
-
-      navigate('/home', { replace: true });
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Terjadi kesalahan saat login.',
+        error instanceof Error
+          ? error.message
+          : 'Terjadi kesalahan saat login.',
       );
     } finally {
       setLoading(false);
@@ -72,7 +74,9 @@ const Login: React.FC = () => {
       return;
     }
 
-    setMessage('Fitur pendaftaran belum tersedia karena API registrasi belum dibuat.');
+    setMessage(
+      'Fitur pendaftaran belum tersedia karena API registrasi belum dibuat.',
+    );
   };
 
   return (
@@ -139,7 +143,11 @@ const Login: React.FC = () => {
               )}
 
               {mode === 'login' && (
-                <button className="forgot-password" type="button">
+                <button
+                  className="forgot-password"
+                  type="button"
+                  onClick={() => setShowForgotAlert(true)}
+                >
                   Forgot password?
                 </button>
               )}
@@ -169,6 +177,14 @@ const Login: React.FC = () => {
           </main>
         </div>
       </IonContent>
+
+      <IonAlert
+        isOpen={showForgotAlert}
+        onDidDismiss={() => setShowForgotAlert(false)}
+        header="Lupa Password?"
+        message="Silakan datang ke kasir Kedai Kopi Senja untuk meminta password sementara. Setelah mendapatkan password, gunakan password tersebut untuk login. Kamu akan diarahkan ke halaman penggantian password."
+        buttons={['Mengerti']}
+      />
 
       <IonLoading
         isOpen={loading}
