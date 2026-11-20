@@ -1,11 +1,15 @@
 
-
-import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
+import {
+  IonApp,
+  IonRouterOutlet,
+  setupIonicReact,
+} from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import type { JSX, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 
 import ChangePassword from './pages/ChangePassword';
+import Checkout from './pages/Checkout';
 import DrinkMenu from './pages/DrinkMenu';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -28,14 +32,13 @@ import '@ionic/react/css/display.css';
 
 import './theme/variables.css';
 
-
 setupIonicReact();
 
 const ProtectedRoute = ({
   children,
 }: {
   children: ReactNode;
-}): JSX.Element => {
+}): ReactElement => {
   if (!isAuthenticated()) {
     return <Navigate to="/login" replace />;
   }
@@ -51,7 +54,7 @@ const PasswordRoute = ({
   children,
 }: {
   children: ReactNode;
-}): JSX.Element => {
+}): ReactElement => {
   if (!isAuthenticated()) {
     return <Navigate to="/login" replace />;
   }
@@ -63,7 +66,7 @@ const PasswordRoute = ({
   return <>{children}</>;
 };
 
-const App = (): JSX.Element => (
+const App = (): ReactElement => (
   <IonApp>
     <IonReactRouter>
       <IonRouterOutlet>
@@ -101,6 +104,24 @@ const App = (): JSX.Element => (
           element={
             <ProtectedRoute>
               <YourOrder />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <Checkout />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <Checkout />
             </ProtectedRoute>
           }
         />

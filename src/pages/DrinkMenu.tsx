@@ -1,234 +1,244 @@
 
 import {
-    IonContent,
-    IonPage,
-    IonIcon,
-    IonTabBar,
-    IonTabButton,
-    IonLabel,
-    IonSearchbar,
-    IonSegment,
-    IonSegmentButton,
-    IonButton,
-    } from '@ionic/react';
-    import {
-    homeOutline,
-    cafeOutline,
-    receiptOutline,
-    addOutline,
-    } from 'ionicons/icons';
-    import { useState } from 'react';
-    import { useNavigate } from 'react-router-dom';
-    import './DrinkMenu.css';
+  IonContent,
+  IonPage,
+  IonIcon,
+  IonTabBar,
+  IonTabButton,
+  IonLabel,
+  IonSearchbar,
+  IonSegment,
+  IonSegmentButton,
+  IonButton,
+  IonSpinner,
+} from '@ionic/react';
+import {
+  homeOutline,
+  cafeOutline,
+  receiptOutline,
+  add,
+} from 'ionicons/icons';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-    type Category = 'Coffee' | 'Chocolate' | 'Others';
+import { getMenus } from '../services/api';
+import type { Menu } from '../services/api';
+import { addToCart } from '../services/cart';
 
-    const menus = [
-    {
-        id: 1,
-        name: 'Iced Americano',
-        category: 'Coffee',
-        description: 'Double espresso and water, served cold',
-        price: 20000,
-    },
-    {
-        id: 2,
-        name: 'Iced Coffee Sweet Heaven',
-        category: 'Coffee',
-        description: 'Double espresso with condensed milk, served cold',
-        price: 24000,
-    },
-    {
-        id: 3,
-        name: 'Hot Cappucino',
-        category: 'Coffee',
-        description: 'Double espresso and fresh milk, served hot',
-        price: 23000,
-    },
-    {
-        id: 4,
-        name: 'Iced Cappucino',
-        category: 'Coffee',
-        description: 'Double espresso and fresh milk, served cold',
-        price: 23500,
-    },
-    {
-        id: 5,
-        name: 'Iced Coffee Lemonade',
-        category: 'Coffee',
-        description: 'Double espresso with fresh lemonade juice, served cold',
-        price: 25000,
-    },
-    {
-        id: 6,
-        name: 'Iced Mocaccino',
-        category: 'Coffee',
-        description: 'Double espresso with chocolate paste, served cold',
-        price: 24000,
-    },
-    {
-        id: 7,
-        name: 'Hot Chocolate',
-        category: 'Chocolate',
-        description: 'Sweetened dark chocolate, served hot',
-        price: 20000,
-    },
-    {
-        id: 8,
-        name: 'Iced Chocolate',
-        category: 'Chocolate',
-        description: 'Sweetened dark chocolate with whipped cream and stick wafer',
-        price: 22000,
-    },
-    {
-        id: 9,
-        name: 'Iced Lemonade',
-        category: 'Others',
-        description: 'Fresh lemon juice and soda water, served cold',
-        price: 18000,
-    },
-    {
-        id: 10,
-        name: 'Iced Strawberry Lemonade',
-        category: 'Others',
-        description: 'Iced lemonade with fresh strawberry juice, served cold',
-        price: 18500,
-    },
-    {
-        id: 11,
-        name: 'Iced Yin & Yang',
-        category: 'Others',
-        description: 'Dark chocolate and evaporated milk, served cold',
-        price: 18500,
-    },
-    {
-        id: 12,
-        name: 'Iced Orange Lemonade',
-        category: 'Others',
-        description: 'Iced lemonade with fresh orange juice, served cold',
-        price: 18500,
-    },
-    ];
+import './DrinkMenu.css';
 
-    const DrinkMenu: React.FC = () => {
-    const navigate = useNavigate();
-    const [category, setCategory] = useState<Category>('Coffee');
-    const [search, setSearch] = useState('');
+type Category = 'Minuman' | 'Makanan';
 
-    const filteredMenus = menus.filter((menu) => {
-        return (
-        menu.category === category &&
-        menu.name.toLowerCase().includes(search.toLowerCase())
+const DrinkMenu: React.FC = () => {
+  const navigate = useNavigate();
+
+  const [category, setCategory] = useState<Category>('Minuman');
+  const [search, setSearch] = useState('');
+  const [menus, setMenus] = useState<Menu[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Mengambil data menu dari Laravel API
+  useEffect(() => {
+    const fetchMenus = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const token = localStorage.getItem('cafe_token');
+
+        if (!token) {
+          throw new Error(
+            'Sesi login tidak ditemukan. Silakan login kembali.',
+          );
+        }
+
+        const data = await getMenus(token);
+        setMenus(data);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Terjadi kesalahan saat mengambil menu.',
         );
-    });
-
-    const formatPrice = (price: number) =>
-        `Rp ${price.toLocaleString('id-ID')}`;
-
-    return (
-        <IonPage>
-        <IonContent fullscreen className="drink-content">
-            <div className="drink-container">
-            <header className="drink-header">
-                <h2>
-                What would you
-                <br />
-                like to drink today?
-                </h2>
-
-                <button type="button" className="drink-menu-button">
-                <span>☰</span>
-                </button>
-            </header>
-
-            <IonSearchbar
-                value={search}
-                onIonInput={(event) =>
-                setSearch(event.detail.value ?? '')
-                }
-                placeholder="Search..."
-                className="drink-search"
-                showClearButton="focus"
-            />
-
-            <IonSegment
-                value={category}
-                onIonChange={(event) =>
-                setCategory(event.detail.value as Category)
-                }
-                className="drink-category"
-            >
-                <IonSegmentButton value="Coffee">
-                <IonLabel>Coffee</IonLabel>
-                </IonSegmentButton>
-
-                <IonSegmentButton value="Chocolate">
-                <IonLabel>Chocolate</IonLabel>
-                </IonSegmentButton>
-
-                <IonSegmentButton value="Others">
-                <IonLabel>Others</IonLabel>
-                </IonSegmentButton>
-            </IonSegment>
-
-            <section className="drink-list">
-                {filteredMenus.map((menu) => (
-                <article className="drink-card" key={menu.id}>
-                    <div className="drink-image">
-                    <IonIcon icon={cafeOutline} />
-                    </div>
-
-                    <div className="drink-information">
-                    <h3>{menu.name}</h3>
-                    <p>{menu.description}</p>
-                    <strong>{formatPrice(menu.price)}</strong>
-                    </div>
-
-                    <IonButton
-                    className="drink-add-button"
-                    aria-label={`Tambah ${menu.name}`}
-                    onClick={() =>
-                        console.log(`Menu dipilih: ${menu.name}`)
-                    }
-                    >
-                    <IonIcon icon={addOutline} />
-                    </IonButton>
-                </article>
-                ))}
-
-                {filteredMenus.length === 0 && (
-                <div className="drink-empty">
-                    Menu tidak ditemukan.
-                </div>
-                )}
-            </section>
-            </div>
-        </IonContent>
-
-        <IonTabBar slot="bottom" className="drink-tabbar">
-            <IonTabButton
-            tab="home"
-            onClick={() => navigate('/home')}
-            >
-            <IonIcon icon={homeOutline} />
-            <IonLabel>Home</IonLabel>
-            </IonTabButton>
-
-            <IonTabButton tab="menu" selected>
-            <IonIcon icon={cafeOutline} />
-            <IonLabel>Drink Menu</IonLabel>
-            </IonTabButton>
-
-            <IonTabButton
-            tab="orders"
-            onClick={() => navigate('/your-order')}
-            >
-            <IonIcon icon={receiptOutline} />
-            <IonLabel>Your Order</IonLabel>
-            </IonTabButton>
-        </IonTabBar>
-        </IonPage>
-    );
+      } finally {
+        setLoading(false);
+      }
     };
 
-    export default DrinkMenu;
+    fetchMenus();
+  }, []);
+
+  // Filter berdasarkan kategori dan pencarian
+  const filteredMenus = menus.filter((menu) => {
+    const menuCategory =
+      (menu.kategori_nama || '').trim().toLowerCase();
+
+    const selectedCategory = category.toLowerCase();
+    const searchText = search.trim().toLowerCase();
+
+    return (
+      menuCategory === selectedCategory &&
+      (
+        menu.nama_menu.toLowerCase().includes(searchText) ||
+        (menu.deskripsi || '').toLowerCase().includes(searchText)
+      )
+    );
+  });
+
+  // Format harga Rupiah
+  const formatPrice = (price: number) => {
+    return `Rp ${price.toLocaleString('id-ID')}`;
+  };
+
+  // Menambahkan menu ke keranjang
+  const handleAddToCart = (menu: Menu) => {
+    if (!menu.stok_tersedia) return;
+
+    addToCart(menu);
+  };
+
+  return (
+    <IonPage>
+      <IonContent fullscreen className="drink-content">
+        <div className="drink-container">
+
+          {/* Header */}
+          <header className="drink-header">
+            <h2>
+              What would you
+              <br />
+              like to drink today?
+            </h2>
+          </header>
+
+          {/* Search */}
+          <IonSearchbar
+            value={search}
+            onIonInput={(event) =>
+              setSearch(event.detail.value ?? '')
+            }
+            placeholder="Search..."
+            className="drink-search"
+            showClearButton="focus"
+          />
+
+          {/* Kategori */}
+          <IonSegment
+            value={category}
+            onIonChange={(event) => {
+              const value = event.detail.value;
+
+              if (value === 'Minuman' || value === 'Makanan') {
+                setCategory(value);
+              }
+            }}
+            className="drink-category"
+          >
+            <IonSegmentButton value="Minuman">
+              <IonLabel>Minuman</IonLabel>
+            </IonSegmentButton>
+
+            <IonSegmentButton value="Makanan">
+              <IonLabel>Makanan</IonLabel>
+            </IonSegmentButton>
+          </IonSegment>
+
+          {/* Daftar menu */}
+          <section className="drink-list">
+
+            {loading && (
+              <div className="drink-empty">
+                <IonSpinner name="crescent" />
+                <p>Memuat menu...</p>
+              </div>
+            )}
+
+            {!loading && error && (
+              <div className="drink-empty">
+                <p>{error}</p>
+
+                <IonButton
+                  onClick={() => window.location.reload()}
+                >
+                  Coba Lagi
+                </IonButton>
+              </div>
+            )}
+
+            {!loading && !error && filteredMenus.map((menu) => (
+              <article className="drink-card" key={menu.id}>
+                <div className="drink-image">
+                  <IonIcon icon={cafeOutline} />
+                </div>
+
+                <div className="drink-information">
+                  <h3>{menu.nama_menu}</h3>
+
+                  <p>
+                    {menu.deskripsi ||
+                      'Tidak ada deskripsi menu.'}
+                  </p>
+
+                  <strong>
+                    {formatPrice(Number(menu.harga_jual))}
+                  </strong>
+
+                  {!menu.stok_tersedia && (
+                    <p className="drink-stock-empty">
+                      Habis
+                    </p>
+                  )}
+                </div>
+
+                <IonButton
+                  className="drink-add-button"
+                  aria-label={`Tambah ${menu.nama_menu}`}
+                  disabled={!menu.stok_tersedia}
+                  onClick={() => handleAddToCart(menu)}
+                >
+                  <IonIcon icon={add} />
+                </IonButton>
+              </article>
+            ))}
+
+            {!loading &&
+              !error &&
+              filteredMenus.length === 0 && (
+                <div className="drink-empty">
+                  Menu tidak ditemukan.
+                </div>
+              )}
+
+          </section>
+        </div>
+      </IonContent>
+
+      {/* Navigasi bawah */}
+      <IonTabBar slot="bottom" className="drink-tabbar">
+        <IonTabButton
+          tab="home"
+          onClick={() => navigate('/home')}
+        >
+          <IonIcon icon={homeOutline} />
+          <IonLabel>Home</IonLabel>
+        </IonTabButton>
+
+        <IonTabButton tab="menu" selected>
+          <IonIcon icon={cafeOutline} />
+          <IonLabel>Drink Menu</IonLabel>
+        </IonTabButton>
+
+        <IonTabButton
+          tab="orders"
+          onClick={() => navigate('/your-order')}
+        >
+          <IonIcon icon={receiptOutline} />
+          <IonLabel>Your Order</IonLabel>
+        </IonTabButton>
+      </IonTabBar>
+    </IonPage>
+  );
+};
+
+export default DrinkMenu;
