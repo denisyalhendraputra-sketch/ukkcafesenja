@@ -1,0 +1,155 @@
+
+.drink-content {
+  --background: #fae5b5;
+}
+
+.drink-container {
+  min-height: 100%;
+  padding: 28px 20px 35px;
+  background: #fae5b5;
+  color: #79451f;
+}
+
+.drink-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 25px;
+}
+
+.drink-header h2 {
+  margin: 0;
+  color: #874c20;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.drink-menu-button {
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: #874c20;
+  font-size: 25px;
+}
+
+.drink-search {
+  --background: #fff8e8;
+  --color: #79451f;
+  --placeholder-color: #b18a60;
+  --icon-color: #9b7045;
+  --border-radius: 20px;
+  --box-shadow: none;
+  --border-color: #c99a65;
+  padding: 0;
+  margin-bottom: 20px;
+}
+
+.drink-category {
+  --background: #fff6e4;
+  border: 1px solid #b98a54;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  padding: 2px;
+}
+
+.drink-category ion-segment-button {
+  --indicator-color: #89501f;
+  --color: #89501f;
+  --color-checked: #ffffff;
+  min-height: 34px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.drink-list {
+  min-height: 350px;
+  padding: 14px 13px;
+  border: 1px solid #c18d55;
+  border-radius: 20px;
+  background: #fff5dc;
+}
+
+.drink-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 15px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #ead7b5;
+}
+
+.drink-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 82px;
+  border-radius: 10px;
+  background: #e9d4b1;
+  color: #89501f;
+}
+
+.drink-image ion-icon {
+  font-size: 38px;
+}
+
+.drink-information h3 {
+  margin: 0 0 7px;
+  color: #874c20;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.drink-information p {
+  margin: 0 0 9px;
+  color: #9a704b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.drink-information strong {
+  color: #89501f;
+  font-size: 12px;
+}
+
+.drink-add-button {
+  --background: #89501f;
+  --background-activated: #6d3c17;
+  --border-radius: 8px;
+  --box-shadow: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+.drink-add-button ion-icon {
+  font-size: 19px;
+}
+
+.drink-empty {
+  padding: 40px 10px;
+  color: #9a704b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.drink-tabbar {
+  --background: #89501f;
+  --border: none;
+  height: 65px;
+  padding-bottom: 4px;
+}
+
+.drink-tabbar ion-tab-button {
+  --color: #e9c99b;
+  --color-selected: #ffffff;
+  font-size: 10px;
+}
+
+.drink-tabbar ion-icon {
+  font-size: 21px;
+}
