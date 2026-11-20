@@ -13,7 +13,7 @@ import {
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { loginCustomer } from '../services/api';
+import { loginCustomer, registerCustomer } from '../services/api';
 import './Login.css';
 
 const Login: React.FC = () => {
@@ -58,9 +58,16 @@ const Login: React.FC = () => {
     }
   };
 
-  const handleSignup = () => {
-    if (!phone.trim() || !password || !confirmPassword) {
+  const handleSignup = async () => {
+    const cleanPhone = phone.trim();
+
+    if (!cleanPhone || !password || !confirmPassword) {
       setMessage('Semua kolom wajib diisi.');
+      return;
+    }
+
+    if (!/^[0-9]{10,}$/.test(cleanPhone)) {
+      setMessage('Nomor HP harus berupa angka dan minimal 10 digit.');
       return;
     }
 
@@ -74,9 +81,29 @@ const Login: React.FC = () => {
       return;
     }
 
-    setMessage(
-      'Fitur pendaftaran belum tersedia karena API registrasi belum dibuat.',
-    );
+    try {
+      setLoading(true);
+      setMessage('');
+
+      const result = await registerCustomer(
+        cleanPhone,
+        password,
+        confirmPassword,
+      );
+
+      setMode('login');
+      setPassword('');
+      setConfirmPassword('');
+      setMessage(result.message);
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Terjadi kesalahan saat pendaftaran.',
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -92,8 +119,17 @@ const Login: React.FC = () => {
             <IonSegment
               value={mode}
               onIonChange={(event) => {
-                setMode(event.detail.value as 'login' | 'signup');
-                setMessage('');
+                const selectedMode = event.detail.value;
+
+                if (
+                  selectedMode === 'login' ||
+                  selectedMode === 'signup'
+                ) {
+                  setMode(selectedMode);
+                  setMessage('');
+                  setPassword('');
+                  setConfirmPassword('');
+                }
               }}
               className="auth-segment"
             >
@@ -111,6 +147,7 @@ const Login: React.FC = () => {
                 label="Nomor HP"
                 labelPlacement="stacked"
                 type="tel"
+                inputmode="numeric"
                 value={phone}
                 onIonInput={(event) =>
                   setPhone(event.detail.value ?? '')
@@ -156,7 +193,9 @@ const Login: React.FC = () => {
                 <p
                   role="alert"
                   style={{
-                    color: '#a33b2b',
+                    color: message.toLowerCase().includes('berhasil')
+                      ? '#34734b'
+                      : '#a33b2b',
                     fontSize: '13px',
                     lineHeight: 1.5,
                   }}
@@ -188,7 +227,7 @@ const Login: React.FC = () => {
 
       <IonLoading
         isOpen={loading}
-        message="Sedang login..."
+        message={mode === 'login' ? 'Sedang login...' : 'Mendaftarkan akun...'}
       />
     </IonPage>
   );

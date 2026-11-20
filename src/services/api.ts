@@ -13,6 +13,50 @@ export interface LoginResponse {
   token: string;
 }
 
+
+export interface RegisterResponse {
+  message: string;
+  user: {
+    id: number;
+    phone: string;
+    role: string;
+  };
+}
+
+export async function registerCustomer(
+  phone: string,
+  password: string,
+  confirmPassword: string,
+): Promise<RegisterResponse> {
+  const response = await fetch(`${API_BASE_URL}/register`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      phone,
+      password,
+      password_confirmation: confirmPassword,
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    const validationMessages = data.errors
+      ? Object.values(data.errors).flat().join('\n')
+      : '';
+
+    throw new Error(
+      validationMessages || data.message || 'Pendaftaran gagal.',
+    );
+  }
+
+  return data as RegisterResponse;
+}
+
+
 export interface Menu {
   id: number;
   kode_menu: string | null;
