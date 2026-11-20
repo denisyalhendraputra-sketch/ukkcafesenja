@@ -17,51 +17,63 @@ class ResepsTable
         return $table
             ->columns([
                 Split::make([
-                ImageColumn::make('menu.gambar')
-                    ->label('Foto Menu')
-                    ->disk('public')
-                    ->size(80)
-                    ->square()
-                    ->width('90px')
-                    ->grow(false),
+                    ImageColumn::make('menu.gambar')
+                        ->label('Foto Menu')
+                        ->disk('public')
+                        ->size(80)
+                        ->square()
+                        ->width('90px')
+                        ->grow(false),
 
-                Stack::make([
-                    TextColumn::make('menu.nama_menu')
-                        ->label('Nama Menu')
-                        ->weight('bold')
-                        ->size('lg')
-                        ->searchable(),
+                    Stack::make([
+                        TextColumn::make('menu.nama_menu')
+                            ->label('Nama Menu')
+                            ->weight('bold')
+                            ->size('lg')
+                            ->searchable(),
 
-                    TextColumn::make('jumlah_bahan')
-                        ->label('Jumlah Bahan')
-                        ->state(fn ($record) =>
-                            $record->menu?->resep->count() ?? 0
-                        )
-                        ->suffix(' bahan')
-                        ->color('gray'),
+                        TextColumn::make('jumlah_bahan')
+                            ->label('Jumlah Bahan')
+                            ->state(fn ($record) =>
+                                $record->menu?->resep->count() ?? 0
+                            )
+                            ->suffix(' bahan')
+                            ->color('gray'),
 
-                    TextColumn::make('daftar_bahan')
-                        ->label('Komposisi Bahan')
-                        ->state(fn ($record) =>
-                            $record->menu?->resep
-                                ->map(fn ($resep) =>
-                                    $resep->bahan?->nama_bahan
-                                    . ' '
-                                    . number_format((float) $resep->takaran, 3)
-                                    . ' '
-                                    . ($resep->bahan?->satuan ?? '')
-                                )
-                                ->toArray() ?? []
-                        )
-                        ->listWithLineBreaks()
-                        ->bulleted()
-                        ->wrap()
+                        TextColumn::make('daftar_bahan')
+                            ->label('Komposisi Bahan')
+                            ->state(fn ($record) =>
+                                $record->menu?->resep
+                                    ->map(function ($resep) {
+                                        $takaran = number_format(
+                                            (float) $resep->takaran,
+                                            3,
+                                            ',',
+                                            '.'
+                                        );
+
+                                        $takaran = rtrim(
+                                            rtrim($takaran, '0'),
+                                            ','
+                                        );
+
+                                        return $resep->bahan?->nama_bahan
+                                            . ' '
+                                            . $takaran
+                                            . ' '
+                                            . ($resep->bahan?->satuan ?? '');
+                                    })
+                                    ->toArray() ?? []
+                            )
+                            ->listWithLineBreaks()
+                            ->bulleted()
+                            ->wrap()
+                            ->grow(),
+                    ])
+                        ->space(1)
                         ->grow(),
                 ])
-                    ->space(1)
-                    ->grow(),
-            ])
-                ->from('sm'),
+                    ->from('sm'),
             ])
             ->filters([])
             ->recordActions([

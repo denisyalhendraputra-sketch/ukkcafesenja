@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StokMasuks\Pages;
 
 use App\Filament\Resources\StokMasuks\StokMasukResource;
 use App\Models\Bahan;
+use App\Models\StokMasuk;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -17,11 +18,14 @@ class EditStokMasuk extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         return DB::transaction(function () use ($record, $data) {
-            $idBahanLama = $record->bahan_id;
-            $idBahanBaru = $data['bahan_id'];
+            $idBahanLama = (int) $record->bahan_id;
+            $idBahanBaru = (int) $data['bahan_id'];
 
             $bahans = Bahan::query()
-                ->whereIn('id', array_unique([$idBahanLama, $idBahanBaru]))
+                ->whereIn('id', array_unique([
+                    $idBahanLama,
+                    $idBahanBaru,
+                ]))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
@@ -40,38 +44,51 @@ class EditStokMasuk extends EditRecord
             $jumlahLama = (float) $record->jumlah;
             $jumlahBaru = (float) $data['jumlah'];
 
-            $stokSetelahKoreksi = $stokLama - $jumlahLama;
+            if ($idBahanLama === $idBahanBaru) {
+                // Koreksi stok untuk bahan yang sama.
+                $stokBaru = $stokLama - $jumlahLama + $jumlahBaru;
 
-            if ($idBahanLama == $idBahanBaru) {
-                $stokSetelahKoreksi += $jumlahBaru;
+                if ($stokBaru < 0) {
+                    throw ValidationException::withMessages([
+                        'data.jumlah' =>
+                            'Stok tidak mencukupi untuk mengoreksi transaksi ini.',
+                    ]);
+                }
+
+                $bahanLama->update([
+                    'stok' => $stokBaru,
+                ]);
             } else {
-                $stokBaru = (float) $bahanBaru->stok + $jumlahBaru;
+                // Kembalikan stok transaksi ke bahan lama.
+                $stokLamaSetelahKoreksi = $stokLama - $jumlahLama;
 
-                if ($stokSetelahKoreksi < 0) {
+                if ($stokLamaSetelahKoreksi < 0) {
                     throw ValidationException::withMessages([
-                        'data.jumlah' => 'Stok tidak mencukupi untuk mengoreksi transaksi ini.',
+                        'data.bahan_id' =>
+                            'Stok bahan lama tidak mencukupi untuk mengoreksi transaksi ini.',
                     ]);
                 }
 
-                $bahanLama->update(['stok' => $stokSetelahKoreksi]);
-                $bahanBaru->update(['stok' => $stokBaru]);
+                // Tambahkan jumlah ke bahan baru.
+                $stokBaruSetelahKoreksi =
+                    (float) $bahanBaru->stok + $jumlahBaru;
+
+                $bahanLama->update([
+                    'stok' => $stokLamaSetelahKoreksi,
+                ]);
+
+                $bahanBaru->update([
+                    'stok' => $stokBaruSetelahKoreksi,
+                ]);
             }
 
-            if ($idBahanLama == $idBahanBaru) {
-                if ($stokSetelahKoreksi < 0) {
-                    throw ValidationException::withMessages([
-                        'data.jumlah' => 'Stok tidak mencukupi untuk mengoreksi transaksi ini.',
-                    ]);
-                }
-
-                $bahanLama->update(['stok' => $stokSetelahKoreksi]);
-            }
-
+            // Simpan perubahan transaksi.
             $record->update($data);
 
+            // Perbarui harga berdasarkan transaksi terakhir.
             $this->perbaruiHargaBahan($bahanLama);
 
-            if ($idBahanLama != $idBahanBaru) {
+            if ($idBahanLama !== $idBahanBaru) {
                 $this->perbaruiHargaBahan($bahanBaru);
             }
 
@@ -87,12 +104,16 @@ class EditStokMasuk extends EditRecord
             ->orderByDesc('id')
             ->first();
 
+        if (! $stokTerakhir) {
+            return;
+        }
+
         $bahan->update([
-            'harga_per_satuan' => $stokTerakhir?->harga_per_satuan ?? 0,
-            'harga_diperbarui_pada' => $stokTerakhir?->updated_at,
+            'harga_per_satuan' => $stokTerakhir->harga_per_satuan,
+            'harga_diperbarui_pada' =>
+                $stokTerakhir->updated_at,
         ]);
     }
-
 
     protected function getHeaderActions(): array
     {
@@ -101,7 +122,9 @@ class EditStokMasuk extends EditRecord
                 ->label('Hapus')
                 ->requiresConfirmation()
                 ->modalHeading('Hapus Stok Masuk')
-                ->modalDescription('Stok bahan akan dikurangi kembali sesuai jumlah transaksi ini.')
+                ->modalDescription(
+                    'Stok bahan akan dikurangi kembali sesuai jumlah transaksi ini.'
+                )
                 ->action(function (Model $record) {
                     DB::transaction(function () use ($record) {
                         $bahan = Bahan::query()
@@ -109,11 +132,13 @@ class EditStokMasuk extends EditRecord
                             ->findOrFail($record->bahan_id);
 
                         $stokSetelahHapus =
-                            (float) $bahan->stok - (float) $record->jumlah;
+                            (float) $bahan->stok -
+                            (float) $record->jumlah;
 
                         if ($stokSetelahHapus < 0) {
                             throw ValidationException::withMessages([
-                                'record' => 'Transaksi tidak dapat dihapus karena sebagian stok sudah digunakan.',
+                                'record' =>
+                                    'Transaksi tidak dapat dihapus karena sebagian stok sudah digunakan.',
                             ]);
                         }
 
@@ -132,5 +157,4 @@ class EditStokMasuk extends EditRecord
                 }),
         ];
     }
-
 }
