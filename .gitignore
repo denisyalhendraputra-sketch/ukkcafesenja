@@ -1,0 +1,15 @@
+# Laravel
+cafeweb/.env
+cafeweb/vendor/
+cafeweb/node_modules/
+cafeweb/storage/*.key
+
+# Ionic React
+cafeapk/.env
+cafeapk/node_modules/
+cafeapk/dist/
+cafeapk/build/
+
+# System
+.DS_Store
+Thumbs.db
