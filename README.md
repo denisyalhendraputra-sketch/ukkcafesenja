@@ -167,7 +167,7 @@ ukkcafesenja/
 │   ├── src/
 │   ├── android/
 │   └── package.json
-├── docs/
+├── doct/
 │   ├── erd/
 │   └── uml/
 └── apk/
