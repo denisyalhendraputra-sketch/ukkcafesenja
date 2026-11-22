@@ -206,12 +206,10 @@ class OrderController extends Controller
             if (!empty($bahanKurang)) {
                 throw ValidationException::withMessages([
                     'stok' => [
-                        'Stok bahan tidak mencukupi: ' .
-                        implode('; ', $bahanKurang),
+                        'Stok habis.',
                     ],
                 ]);
             }
-
             /*
              * Perhitungan biaya:
              * Service = 5% dari subtotal.

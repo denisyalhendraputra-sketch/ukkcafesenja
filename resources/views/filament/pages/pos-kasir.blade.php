@@ -322,6 +322,16 @@
                                         wire:click="tambahMenu({{ $item['id'] }})"
                                     >+</button>
                                 </div>
+
+                                @if (!empty($item['kekurangan_stok']))
+                                <div class="pos-stock-warning">
+                                    <strong>Stok tidak mencukupi!</strong>
+
+                                    @foreach ($item['kekurangan_stok'] as $pesan)
+                                        <div>{{ $pesan }}</div>
+                                    @endforeach
+                                </div>
+                            @endif
                             </div>
 
                             <div style="text-align: right; flex-shrink: 0;">
@@ -399,7 +409,7 @@
                 wire:loading.attr="disabled"
                 wire:target="buatPesanan"
                 class="pos-checkout"
-                @disabled($orderItems->isEmpty())
+                @disabled($orderItems->isEmpty() || $stokTidakCukup)
             >
                 <span wire:loading.remove wire:target="buatPesanan">
                     Buat Pesanan

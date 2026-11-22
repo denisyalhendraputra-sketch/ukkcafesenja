@@ -595,3 +595,39 @@ html.dark {
 .pos-receipt-items {
     border-color: var(--pos-border) !important;
 }
+
+/* PERINGATAN STOK TIDAK MENCUKUPI */
+.pos-stock-warning {
+    margin-top: 10px;
+    padding: 9px 10px;
+    border: 1px solid #7f1d1d;
+    border-radius: 7px;
+    background: #450a0a;
+    color: #fca5a5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.pos-stock-warning strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #f87171;
+    font-size: 12px;
+}
+
+/* TOMBOL PESANAN TIDAK VALID */
+.pos-checkout:disabled {
+    opacity: 0.4;
+    cursor: not-allowed !important;
+}
+
+.pos-checkout:disabled:hover {
+    opacity: 0.4;
+}
+
+/* Perbaikan cursor tombol checkout */
+.pos-checkout,
+.pos-checkout:disabled,
+.pos-checkout[disabled] {
+    cursor: pointer !important;
+}

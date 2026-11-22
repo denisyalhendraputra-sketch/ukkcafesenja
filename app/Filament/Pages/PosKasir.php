@@ -11,6 +11,7 @@ use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\WithPagination;
+use App\Models\Resep;
 
 class PosKasir extends Page
 {
@@ -39,6 +40,80 @@ class PosKasir extends Page
         $this->resetPage('menuPage');
     }
 
+    /**
+ * Menghitung kekurangan stok berdasarkan seluruh menu
+ * yang sedang berada di keranjang.
+ */
+    private function getStockShortages(): array
+    {
+        if (empty($this->items)) {
+            return [];
+        }
+
+        $menuIds = array_keys($this->items);
+
+        $resepList = Resep::query()
+            ->whereIn('menu_id', $menuIds)
+            ->with('bahan')
+            ->get();
+
+        $kebutuhanBahan = [];
+        $menuMenggunakanBahan = [];
+
+        foreach ($this->items as $menuId => $jumlahMenu) {
+            foreach ($resepList->where('menu_id', $menuId) as $resep) {
+                $bahan = $resep->bahan;
+
+                if (! $bahan) {
+                    continue;
+                }
+
+                $jumlahDibutuhkan = (float) $resep->takaran
+                    * (int) $jumlahMenu;
+
+                $bahanId = $bahan->id;
+
+                $kebutuhanBahan[$bahanId] =
+                    ($kebutuhanBahan[$bahanId] ?? 0) + $jumlahDibutuhkan;
+
+                $menuMenggunakanBahan[$bahanId][$menuId] = true;
+            }
+        }
+
+        $bahans = Bahan::query()
+            ->whereIn('id', array_keys($kebutuhanBahan))
+            ->get()
+            ->keyBy('id');
+
+        $kekuranganStok = [];
+
+        foreach ($kebutuhanBahan as $bahanId => $jumlahDibutuhkan) {
+            $bahan = $bahans->get($bahanId);
+
+            if (! $bahan) {
+                continue;
+            }
+
+            $stokTersedia = (float) $bahan->stok;
+
+            if ($stokTersedia < $jumlahDibutuhkan) {
+                $pesan = $bahan->nama_bahan
+                    . ': butuh '
+                    . number_format($jumlahDibutuhkan, 3, ',', '.')
+                    . ' ' . $bahan->satuan
+                    . ', tersedia '
+                    . number_format($stokTersedia, 3, ',', '.')
+                    . ' ' . $bahan->satuan;
+
+                foreach (array_keys($menuMenggunakanBahan[$bahanId] ?? []) as $menuId) {
+                    $kekuranganStok[$menuId][] = $pesan;
+                }
+            }
+        }
+
+        return $kekuranganStok;
+    }
+
     protected function getViewData(): array
     {
         $totalOrderAktif = Pesanan::query()
@@ -60,6 +135,8 @@ class PosKasir extends Page
             ->orderBy('nama_menu')
             ->paginate(8, ['*'], 'menuPage');
 
+        $kekuranganStok = $this->getStockShortages();
+
         $orderItems = Menu::query()
             ->whereIn('id', array_keys($this->items))
             ->get()
@@ -69,7 +146,12 @@ class PosKasir extends Page
                 'harga_jual' => (float) $menu->harga_jual,
                 'jumlah' => $this->items[$menu->id],
                 'subtotal' => (float) $menu->harga_jual * $this->items[$menu->id],
+                'kekurangan_stok' => $kekuranganStok[$menu->id] ?? [],
             ]);
+
+        $stokTidakCukup = $orderItems->contains(
+            fn ($item) => ! empty($item['kekurangan_stok'])
+        );
 
         $selectedOrder = $this->selectedOrderId
             ? Pesanan::with('detailPesanan')->find($this->selectedOrderId)
@@ -89,6 +171,7 @@ class PosKasir extends Page
             'selectedOrder' => $selectedOrder,
             'orderList' => $orderList,
             'totalOrderAktif' => $totalOrderAktif,
+            'stokTidakCukup' => $stokTidakCukup,
         ];
     }
 
