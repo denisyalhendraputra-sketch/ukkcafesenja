@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">cafe senja</string>
+    <string name="title_activity_main">cafe senja</string>
+    <string name="package_name">com.cafesenja.app</string>
+    <string name="custom_url_scheme">com.cafesenja.app</string>
+</resources>
