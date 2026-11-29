@@ -1,0 +1,149 @@
+
+.supplier-result {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    color: var(--gray-950);
+}
+
+.dark .supplier-result {
+    color: var(--gray-100);
+}
+
+.supplier-alert {
+    padding: 16px;
+    border-radius: 10px;
+    border: 1px solid;
+}
+
+.supplier-alert h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.supplier-alert p {
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.supplier-alert-success {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.supplier-alert-warning {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.supplier-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.supplier-summary-card {
+    padding: 16px;
+    border-radius: 10px;
+    background: #f3f4f6;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.dark .supplier-summary-card {
+    background: #27272a;
+}
+
+.supplier-summary-card strong {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.supplier-summary-card span {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.supplier-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: -8px;
+}
+
+.supplier-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 9px;
+}
+
+.supplier-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+}
+
+.supplier-table th,
+.supplier-table td {
+    padding: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+}
+
+.dark .supplier-table th,
+.dark .supplier-table td {
+    border-color: #3f3f46;
+}
+
+.supplier-table th {
+    background: #f9fafb;
+    font-weight: 600;
+}
+
+.dark .supplier-table th {
+    background: #27272a;
+}
+
+.supplier-table td small {
+    display: block;
+    color: #9ca3af;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.supplier-new-price {
+    font-weight: 700;
+    color: #059669;
+}
+
+.supplier-empty {
+    padding: 14px;
+    border-radius: 9px;
+    background: #f3f4f6;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.dark .supplier-empty {
+    background: #27272a;
+    color: #d4d4d8;
+}
+
+.supplier-skipped-list {
+    padding: 14px 14px 14px 32px;
+    border-radius: 9px;
+    background: #f9fafb;
+    list-style: disc;
+    font-size: 13px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 18px;
+}
+
+.dark .supplier-skipped-list {
+    background: #27272a;
+}
