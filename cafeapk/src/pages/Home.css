@@ -1,0 +1,102 @@
+
+.home-content {
+  --background: #fff5d9;
+}
+
+.profile-container {
+  min-height: 100%;
+  padding: 28px 24px 40px;
+  background: #fff5d9;
+  color: #513522;
+}
+
+.profile-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 35px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+}
+
+.header-actions button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 43px;
+  height: 43px;
+  border: none;
+  border-radius: 12px;
+  background: #f0dfb5;
+  color: #68472d;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.account-title {
+  margin: 0 0 35px;
+  color: #513522;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.profile-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.profile-field label {
+  display: block;
+  margin-bottom: 10px;
+  color: #76583e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-value {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 1px solid #eadbbd;
+  border-radius: 12px;
+  background: #fffdf7;
+  color: #604832;
+  font-size: 14px;
+}
+
+.profile-value button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 35px;
+  height: 35px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #805b37;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.home-tabbar {
+  --background: #fffdf7;
+  --border: 1px solid #eadbbd;
+  height: 65px;
+  padding-bottom: 4px;
+}
+
+.home-tabbar ion-tab-button {
+  --color: #a18a70;
+  --color-selected: #68452c;
+  font-size: 11px;
+}
+
+.home-tabbar ion-icon {
+  font-size: 22px;
+}
