@@ -10,6 +10,7 @@ import {
   IonSegmentButton,
   IonButton,
   IonSpinner,
+  useIonViewWillEnter,
 } from '@ionic/react';
 import {
   homeOutline,
@@ -22,7 +23,7 @@ import {
   trashOutline,
   refreshOutline,
 } from 'ionicons/icons';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -44,6 +45,23 @@ const YourOrder: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState('cart');
   const [cart, setCart] = useState<CartItem[]>(() => getCart());
+  // Memperbarui keranjang setiap kali isi localStorage berubah
+    useEffect(() => {
+      const refreshCart = () => {
+        setCart(getCart());
+      };
+
+      window.addEventListener('cafe-cart-updated', refreshCart);
+
+      return () => {
+        window.removeEventListener('cafe-cart-updated', refreshCart);
+      };
+    }, []);
+      
+  // Memuat ulang keranjang setiap halaman dibuka
+        useIonViewWillEnter(() => {
+          setCart(getCart());
+        });
 
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -149,7 +167,23 @@ const YourOrder: React.FC = () => {
           </IonSegment>
 
           {activeTab === 'cart' && (
-            <section className="order-section">
+          <section className="order-section">
+            <div className="receipt-heading">
+              <div>
+                <h3>Shopping Cart</h3>
+                <p>Your selected menu</p>
+              </div>
+
+              <IonButton
+                fill="outline"
+                size="small"
+                className="receipt-refresh"
+                onClick={() => setCart(getCart())}
+              >
+                <IonIcon icon={refreshOutline} slot="start" />
+                Refresh
+              </IonButton>
+            </div>
               {cart.length === 0 ? (
                 <div className="order-empty">
                   <IonIcon icon={cartOutline} />

@@ -1,4 +1,3 @@
-
 import type { Menu } from './api';
 
 export interface CartItem {
@@ -7,10 +6,12 @@ export interface CartItem {
 }
 
 const CART_KEY = 'cafe_cart';
+const CART_EVENT = 'cafe-cart-updated';
 
 export function getCart(): CartItem[] {
   try {
-    return JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    const savedCart = localStorage.getItem(CART_KEY);
+    return savedCart ? JSON.parse(savedCart) : [];
   } catch {
     return [];
   }
@@ -18,6 +19,9 @@ export function getCart(): CartItem[] {
 
 export function saveCart(cart: CartItem[]): void {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
+
+  // Memberi tahu halaman lain bahwa keranjang berubah
+  window.dispatchEvent(new Event(CART_EVENT));
 }
 
 export function addToCart(menu: Menu): void {
@@ -29,7 +33,10 @@ export function addToCart(menu: Menu): void {
   if (existing) {
     existing.quantity += 1;
   } else {
-    cart.push({ menu, quantity: 1 });
+    cart.push({
+      menu,
+      quantity: 1,
+    });
   }
 
   saveCart(cart);
@@ -51,11 +58,14 @@ export function updateCartQuantity(
 }
 
 export function removeFromCart(menuId: number): void {
-  saveCart(getCart().filter((item) => item.menu.id !== menuId));
+  const cart = getCart().filter(
+    (item) => item.menu.id !== menuId,
+  );
+
+  saveCart(cart);
 }
 
 export function clearCart(): void {
   localStorage.removeItem(CART_KEY);
+  window.dispatchEvent(new Event(CART_EVENT));
 }
-
-
